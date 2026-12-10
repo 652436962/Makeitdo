@@ -14,3 +14,24 @@ build/
 
 # 独立的 my-skills 仓库，不纳入本仓库
 skills/
+
+# 独立的 cutecom 上游仓库（本地化开发）
+cutecom/
+
+# 本地 agent 工作记录与源码备份
+.check_cutecom/
+.codebuddy/
+
+# 工具箱里的大文件、源码与板卡文件，不入库
+工具/DP100电源/DP100-PyQt5-GUI/
+工具/DP100电源/*.AppImage
+工具/DP100电源/*.py
+工具/DP100电源/*.figcraft
+工具/DP100电源/*.json
+工具/DP100电源/.preview/
+工具/维修/*.rar
+工具/维修/*.zip
+工具/维修/*.deb
+工具/维修/*.cad
+工具/维修/**/*.cad
+工具/维修/*schematic_ali*.pdf
