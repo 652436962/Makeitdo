@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工业设备监控 HMI · 上位机布局</title>
+<style>
+  :root{
+    --bg:#0b1017; --panel:#141b25; --panel-2:#18212c; --panel-3:#1d2733;
+    --line:#243041; --line-soft:#1d2836;
+    --text:#e7eef7; --muted:#8a9bb0; --faint:#5e7188;
+    --cyan:#22d3ee; --cyan-dim:#0e7490; --green:#34d399; --amber:#fbbf24; --red:#f87171;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Noto Sans Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:12px;color:var(--text);background:#05080c;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block;flex:none}
+  input,select{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#2a3849;border:2px solid transparent;background-clip:padding-box;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#3a4b60;border:2px solid transparent;background-clip:padding-box}
+
+  .win{width:min(1500px,100vw);height:100vh;display:grid;grid-template-rows:34px 52px minmax(0,1fr) 26px;overflow:hidden;background:var(--bg)}
+
+  /* 标题栏 */
+  .titlebar{
+    display:flex;align-items:center;gap:9px;padding:0 10px 0 12px;background:#0a0f15;border-bottom:1px solid #1c2634;user-select:none;
+  }
+  .logo{
+    width:21px;height:21px;border-radius:6px;background:linear-gradient(135deg,#22d3ee,#0e7490);color:#04222a;
+    display:grid;place-items:center;box-shadow:0 0 14px rgba(34,211,238,.25);
+  }
+  .logo svg{width:13px;height:13px;stroke-width:2}
+  .titlebar b{font-size:11.5px;font-weight:600;letter-spacing:.02em}
+  .titlebar .sub{font-size:10px;color:var(--faint);margin-left:2px}
+  .titlebar .right{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:10px;color:var(--faint)}
+  .titlebar .right .who{display:flex;align-items:center;gap:5px;color:var(--muted)}
+  .titlebar .right svg{width:11px;height:11px}
+  .wctl{display:flex;height:100%;margin-left:6px}
+  .wctl button{width:38px;height:100%;display:grid;place-items:center;color:#6f8096}
+  .wctl button:hover{background:#1a2331;color:#fff}
+  .wctl button.close:hover{background:#e5484d;color:#fff}
+  .wctl svg{width:10px;height:10px}
+
+  /* 顶部条 */
+  .topbar{
+    display:flex;align-items:center;gap:12px;padding:0 14px;background:linear-gradient(180deg,#111923,#0e151e);
+    border-bottom:1px solid var(--line);
+  }
+  .dev-id{display:flex;align-items:center;gap:10px;min-width:0}
+  .dev-id .chipico{
+    width:34px;height:34px;border-radius:7px;background:#0e2a33;border:1px solid #155e6d;color:var(--cyan);
+    display:grid;place-items:center;flex:none;
+  }
+  .dev-id .chipico svg{width:17px;height:17px}
+  .dev-id .txt{min-width:0}
+  .dev-id .txt .crumb{font-size:9.5px;color:var(--faint);letter-spacing:.04em;margin-bottom:2px}
+  .dev-id .txt .name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .online{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:600;color:#0b2f25;background:var(--green);padding:1.5px 6px;border-radius:8px}
+  .online i{width:4px;height:4px;border-radius:50%;background:#0b2f25}
+  .topbar .ip{font-family:var(--mono);font-size:9.5px;color:var(--muted);border:1px solid var(--line);background:#0c131b;padding:3px 7px;border-radius:4px}
+  .topbar .spacer{flex:1}
+  .seg-ctl{display:flex;gap:2px;background:#0b1118;border:1px solid var(--line);border-radius:6px;padding:2px}
+  .seg-ctl button{height:26px;padding:0 11px;border-radius:4px;font-size:10.5px;color:var(--muted)}
+  .seg-ctl button.on{background:#20303f;color:#fff;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .tbtn{
+    height:30px;padding:0 11px;border-radius:5px;border:1px solid var(--line);background:#131c26;font-size:10.5px;
+    display:inline-flex;align-items:center;gap:6px;color:#c3d0de;
+  }
+  .tbtn:hover{background:#1a2632;border-color:#33455a}
+  .tbtn svg{width:12px;height:12px}
+  .tbtn.run{background:#0f3a2f;border-color:#1c6a52;color:#6ee7b7}
+  .tbtn.run:hover{background:#134a3b}
+  .tbtn.stop{background:#131c26;color:#d5a34a}
+  .tbtn.estop{background:#3a1214;border-color:#7a2528;color:#fca5a5;font-weight:600}
+  .tbtn.estop:hover{background:#4c1619}
+  .bell{position:relative;width:30px;height:30px;border:1px solid var(--line);border-radius:5px;background:#131c26;display:grid;place-items:center;color:#c3d0de}
+  .bell svg{width:14px;height:14px}
+  .bell .badge{position:absolute;top:-5px;right:-5px;min-width:14px;height:14px;border-radius:7px;background:var(--red);color:#2b0a0a;font-size:8.5px;font-weight:800;display:grid;place-items:center;padding:0 3px;border:2px solid #0f151e}
+
+  /* 外壳 */
+  .shell{display:grid;grid-template-columns:196px minmax(0,1fr);min-height:0;overflow:hidden}
+
+  /* 侧栏 */
+  .side{
+    background:linear-gradient(180deg,#0f1721,#0b1118);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;min-height:0;padding:10px 8px 8px;
+  }
+  .side .group{font-size:8.5px;letter-spacing:.16em;color:#4e5f74;padding:8px 8px 5px}
+  .nav{display:flex;flex-direction:column;gap:1px}
+  .nav button{
+    display:flex;align-items:center;gap:8px;height:32px;padding:0 9px;border-radius:5px;color:#93a5ba;font-size:11px;text-align:left;position:relative;
+  }
+  .nav button svg{width:13px;height:13px;color:#5f7288}
+  .nav button:hover{background:#141e29;color:#dbe6f2}
+  .nav button.on{background:rgba(34,211,238,.09);color:#a5f3ff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(34,211,238,.14)}
+  .nav button.on svg{color:var(--cyan)}
+  .nav button.on::before{content:"";position:absolute;left:-8px;top:8px;bottom:8px;width:2px;border-radius:0 2px 2px 0;background:var(--cyan)}
+  .nav button .n{margin-left:auto;font-size:9px;background:#3a1518;color:#fca5a5;border-radius:7px;padding:1px 5px;font-weight:700}
+  .side .divider{height:1px;background:var(--line-soft);margin:8px 6px}
+  .shift{
+    margin:2px 4px 6px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#0d151f;font-size:9.5px;color:var(--faint);
+  }
+  .shift .r{display:flex;justify-content:space-between;margin-top:4px}
+  .shift .r b{color:#b8c7d8;font-weight:600;font-family:var(--mono);font-size:9px}
+  .comm{margin-top:auto;border:1px solid var(--line);border-radius:6px;background:#0d151f;padding:8px}
+  .comm .h{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--muted);margin-bottom:6px}
+  .comm .h svg{width:10px;height:10px;color:var(--green)}
+  .comm .h .l{margin-left:auto;width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)}
+  .comm .row{display:flex;justify-content:space-between;font-size:8.5px;color:var(--faint);margin-top:3px}
+  .comm .row b{font-family:var(--mono);color:#9fb2c6;font-weight:600;font-size:8.5px}
+  .side .ver{font-size:8px;color:#3f4f62;text-align:center;padding:8px 0 0}
+
+  /* 内容 */
+  .content{
+    position:relative;
+    padding:11px 12px;display:grid;grid-template-columns:minmax(0,1fr) 322px;grid-template-rows:88px minmax(0,1fr);
+    gap:10px;min-height:0;overflow:hidden;
+  }
+  .kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .kpi{
+    background:linear-gradient(180deg,#151e29,#111923);border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;
+  }
+  .kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--cyan);opacity:.65}
+  .kpi.g::after{background:var(--green)}
+  .kpi.a::after{background:var(--amber)}
+  .kpi.b::after{background:#60a5fa}
+  .kpi .top{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--muted)}
+  .kpi .top svg{width:11px;height:11px;color:#5f8099}
+  .kpi .top .tr{margin-left:auto;font-size:8.5px;display:flex;align-items:center;gap:2px;color:var(--green)}
+  .kpi .top .tr.down{color:var(--amber)}
+  .kpi .mid{display:flex;align-items:flex-end;gap:6px;margin-top:2px}
+  .kpi .val{font-size:24px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.05}
+  .kpi .unit{font-size:10px;color:var(--muted);margin-bottom:3px}
+  .kpi .sub{font-size:8.5px;color:var(--faint);margin-top:1px}
+  .kpi .spark{position:absolute;right:9px;bottom:8px;width:76px;height:26px;opacity:.85}
+
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .card-h{display:flex;align-items:center;gap:7px;height:35px;flex:none;padding:0 11px;border-bottom:1px solid var(--line-soft)}
+  .card-h svg{width:12px;height:12px;color:#6c8299}
+  .card-h b{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:#cfdceb}
+  .card-h .tail{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:9px;color:var(--faint);font-weight:400}
+  .card-h .tail .live{display:flex;align-items:center;gap:4px;color:var(--green)}
+  .card-h .tail .live i{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}50%{box-shadow:0 0 0 4px rgba(52,211,153,0)}}
+  .pill-tabs{display:flex;gap:1px;background:#0d141c;border:1px solid var(--line);border-radius:4px;padding:1px}
+  .pill-tabs button{height:18px;padding:0 7px;border-radius:3px;font-size:8.5px;color:var(--faint)}
+  .pill-tabs button.on{background:#233040;color:#dbe6f2}
+
+  /* 趋势图 */
+  .trend{flex:1;min-height:0}
+  .chart-wrap{flex:1;display:flex;min-height:0;padding:8px 10px 4px}
+  .y-axis{
+    width:34px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:1px 0 12px;
+    font-family:var(--mono);font-size:8px;color:var(--faint);text-align:right;padding-right:6px;
+  }
+  .y-axis.right{text-align:left;padding-right:0;padding-left:6px;color:#a08a5d}
+  .plot{position:relative;flex:1;min-width:0;min-height:0}
+  .plot svg{width:100%;height:100%;display:block;overflow:visible}
+  .plot .x-axis{
+    position:absolute;left:0;right:0;bottom:-2px;display:flex;justify-content:space-between;
+    font-family:var(--mono);font-size:8px;color:var(--faint);padding-top:2px;background:linear-gradient(180deg,transparent,#141b25 40%);
+  }
+  .chart-tip{
+    position:absolute;right:8px;top:4px;background:rgba(10,17,24,.92);border:1px solid #2a3a4c;border-radius:5px;
+    padding:4px 7px;font-size:8.5px;color:#9fb2c6;font-family:var(--mono);line-height:1.5;pointer-events:none;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+  }
+  .chart-tip b{color:#e7eef7;font-weight:600}
+  .chart-tip .c1{color:#22d3ee}
+  .chart-tip .c2{color:#fbbf24}
+  .legend{display:flex;align-items:center;gap:12px;font-size:9px;color:var(--muted)}
+  .legend i{width:10px;height:2px;border-radius:1px;display:inline-block;margin-right:4px;vertical-align:middle}
+  .legend .th{color:#f87171}
+
+  /* 工艺流程图 */
+  .process{height:292px;flex:none}
+  .flow{padding:6px 10px 0;position:relative}
+  .flow svg{width:100%;height:150px;font-family:inherit}
+  .flow .node rect{fill:#111b25;stroke:#2b3b4d}
+  .flow .node.active rect{stroke:#1c6a52}
+  .flow .nlabel{font-size:8px;fill:#9fb2c6}
+  .flow .nval{font-family:var(--mono);font-size:9.5px;fill:#e7eef7;font-weight:600}
+  .flow .pipe{stroke:#2b3b4d;stroke-width:2;fill:none}
+  .flow .pipe.flowing{stroke:#22d3ee;stroke-dasharray:4 6;animation:flow 1.1s linear infinite;opacity:.8}
+  @keyframes flow{to{stroke-dashoffset:-10}}
+  .flow.paused .pipe.flowing{animation-play-state:paused;stroke:#3d5568;opacity:.55}
+  .flow.paused .node.active rect{stroke:#3d4b5c}
+  .cycle{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line-soft);margin:2px 10px 10px;border:1px solid var(--line-soft);border-radius:6px;overflow:hidden}
+  .cycle div{background:#111923;padding:6px 8px}
+  .cycle div > span{display:block;font-size:8px;color:var(--faint);margin-bottom:2px}
+  .cycle b span{display:inline;font-size:inherit;color:inherit;margin:0}
+  .cycle b{font-family:var(--mono);font-size:11px;font-weight:600;color:#dbe6f2}
+  .cycle b small{font-size:8px;color:var(--faint);font-weight:400;margin-left:1px}
+  .proc-foot{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:8px 12px 10px}
+  .pfr span{font-size:8px;color:var(--faint)}
+  .pfr b{float:right;font-family:var(--mono);font-size:8px;color:#9fb2c6;font-weight:600}
+  .pbar{height:4px;border-radius:2px;background:#22303f;margin-top:5px;overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#0e7490,#22d3ee)}
+  .pbar.warm i{background:linear-gradient(90deg,#92610f,#fbbf24)}
+
+  /* 报警 */
+  .alarms{height:240px;flex:none}
+  .alarm-head{display:grid;grid-template-columns:64px 52px minmax(0,1fr) 96px 64px;gap:8px;padding:5px 11px;border-bottom:1px solid var(--line-soft);font-size:8px;color:var(--faint);letter-spacing:.05em;background:#111923}
+  .alarm{display:grid;grid-template-columns:64px 52px minmax(0,1fr) 96px 64px;gap:8px;align-items:center;padding:0 11px;height:36px;border-bottom:1px solid #1a2431;font-size:9.5px;color:#b9c8d8;position:relative}
+  .alarm::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:0 2px 2px 0;background:var(--amber)}
+  .alarm.crit::before{background:var(--red)}
+  .alarm.info::before{background:#3b82f6}
+  .alarm:hover{background:#16202b}
+  .alarm .tm{font-family:var(--mono);font-size:8.5px;color:var(--faint)}
+  .lvl{display:inline-flex;align-items:center;gap:3px;font-size:8px;font-weight:700;padding:1.5px 5px;border-radius:3px;width:fit-content}
+  .lvl.crit{background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.22)}
+  .lvl.warn{background:rgba(251,191,36,.1);color:#fcd34d;border:1px solid rgba(251,191,36,.2)}
+  .lvl.info{background:rgba(96,165,250,.1);color:#93c5fd;border:1px solid rgba(96,165,250,.2)}
+  .alarm .desc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .alarm .desc b{font-weight:600;color:#dbe6f2;margin-right:5px}
+  .alarm .src{font-size:8.5px;color:var(--faint);font-family:var(--mono)}
+  .ack{height:20px;padding:0 6px;border-radius:3px;border:1px solid #2b3b4d;background:#141e29;font-size:8px;color:#9fb2c6;display:inline-flex;align-items:center;gap:3px;justify-self:start}
+  .ack:hover{background:#1c2935;color:#fff}
+  .ack.done{border-color:transparent;background:transparent;color:#4e6076;pointer-events:none}
+  .ack svg{width:8px;height:8px}
+  .alarm-foot{display:flex;align-items:center;gap:8px;padding:5px 11px;margin-top:auto;font-size:8.5px;color:var(--faint);border-top:1px solid var(--line-soft);background:#111923}
+  .alarm-foot b{color:#fca5a5;font-weight:600}
+  .alarm-foot .btn{margin-left:auto;height:21px;padding:0 8px;border-radius:3px;border:1px solid #33455a;color:#b9c8d8;background:#16202b;font-size:8.5px;display:inline-flex;align-items:center;gap:4px}
+  .alarm-foot .btn:hover{background:#1d2a37}
+  .alarm-foot .btn svg{width:9px;height:9px}
+
+  /* 参数 */
+  .params{flex:1;min-height:0}
+  .params .card-b{padding:8px 11px 10px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+  .ctrl{margin-bottom:9px}
+  .ctrl .top{display:flex;align-items:center;font-size:9.5px;color:var(--muted);margin-bottom:4px}
+  .ctrl .top b{margin-left:auto;font-family:var(--mono);font-size:10px;color:#e7eef7;font-weight:600}
+  .ctrl .top b small{color:var(--faint);font-size:8px;font-weight:400;margin-left:1px}
+  input[type=range]{
+    -webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:#263443;outline:0;cursor:pointer;
+    accent-color:var(--cyan);
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#22d3ee;border:2px solid #0e1a22;
+    box-shadow:0 0 0 2px rgba(34,211,238,.18);
+  }
+  .ctrl .scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:7.5px;color:#465a6f;margin-top:3px}
+  .mode-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed #22303f;margin-top:1px;font-size:9.5px;color:var(--muted)}
+  .mode-row .seg-ctl{margin-left:auto}
+  .mode-row .seg-ctl button{height:22px;padding:0 9px;font-size:9px}
+  .param-actions{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+  .pbtn{
+    flex:1;height:28px;border-radius:5px;border:1px solid #2b3b4d;background:#141e29;color:#c3d0de;font-size:9.5px;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .pbtn:hover{background:#1b2733}
+  .pbtn.primary{background:rgba(34,211,238,.14);border-color:#146b7e;color:#a5f3ff;font-weight:600}
+  .pbtn.primary:hover{background:rgba(34,211,238,.2)}
+  .pbtn svg{width:11px;height:11px}
+  .io-row{display:flex;align-items:center;gap:5px;padding:6px 0 0;margin-top:6px;border-top:1px dashed #22303f;font-size:8.5px;color:var(--faint)}
+  .io{display:inline-flex;align-items:center;gap:3px;background:#0f1721;border:1px solid var(--line);border-radius:3px;padding:1px 5px;font-family:var(--mono);font-size:7.5px;color:#9fb2c6}
+  .io i{width:4px;height:4px;border-radius:50%;background:var(--green)}
+  .io.off i{background:#3a4b60}
+
+  /* 急停横幅 */
+  .estop-banner{
+    position:absolute;top:11px;left:12px;right:12px;z-index:6;
+    display:none;align-items:center;gap:9px;background:linear-gradient(90deg,rgba(248,113,113,.14),rgba(248,113,113,.04));
+    border:1px solid rgba(248,113,113,.35);border-radius:6px;padding:0 11px;height:34px;font-size:10px;color:#fca5a5;
+  }
+  .estop-banner.show{display:flex}
+  .estop-banner b{color:#fecaca}
+  .estop-banner .btn{margin-left:auto;height:22px;padding:0 9px;border-radius:4px;border:1px solid rgba(248,113,113,.4);font-size:9px;color:#fecaca;display:inline-flex;align-items:center;gap:4px}
+  .estop-banner .btn:hover{background:rgba(248,113,113,.15)}
+  .estop-banner svg{width:13px;height:13px}
+
+  /* 状态栏 */
+  .statusbar{
+    display:flex;align-items:center;gap:0;background:#0a0f15;border-top:1px solid #1c2634;font-size:9px;color:var(--faint);user-select:none;
+  }
+  .statusbar .seg{display:flex;align-items:center;gap:5px;padding:0 11px;height:100%;border-right:1px solid #1a2431;white-space:nowrap}
+  .statusbar .seg b{color:#b9c8d8;font-weight:600}
+  .statusbar .seg .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .statusbar .right{margin-left:auto;display:flex}
+  .statusbar .right .seg{border-right:0;border-left:1px solid #1a2431;font-family:var(--mono);font-size:8.5px}
+
+  .toast{
+    position:fixed;left:50%;bottom:44px;transform:translate(-50%,10px);background:rgba(17,28,40,.96);color:#dbe6f2;border:1px solid #2a3a4c;
+    font-size:10.5px;padding:7px 13px;border-radius:6px;opacity:0;pointer-events:none;transition:.22s;z-index:50;
+    box-shadow:0 10px 26px rgba(0,0,0,.45);display:flex;align-items:center;gap:7px;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast svg{width:11px;height:11px;color:var(--cyan)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v8M8 10v4M16 10v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="15" y="15" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 6.5h4a2 2 0 0 1 2 2V12M15 17.5h-4a2 2 0 0 1-2-2V12M11 12h2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 4v6M5 14v6M12 4v10M12 18v2M19 4v2M19 10v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="5" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="16" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="19" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-8 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-alarm" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-report" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 1 0-5.7l2.5-2.5a4 4 0 0 1 5.7 5.7L16.5 13M14 10a4 4 0 0 1 0 5.7l-2.5 2.5a4 4 0 0 1-5.7-5.7L7.5 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 21h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 6.5a8 8 0 1 0 11 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-12h-6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a9 9 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m12 13 4-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="14" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-rpm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10a8 8 0 1 1 .5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 3v6h7V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <header class="titlebar">
+    <div class="logo"><svg><use href="#i-hex"/></svg></div>
+    <b>智控 HMI</b><span class="sub">设备监控系统 v4.2.6</span>
+    <div class="right">
+      <span class="who"><svg><use href="#i-user"/></svg>张工 · 操作员</span>
+      <span id="titleClock">2026-11-25 13:44:08</span>
+      <div class="wctl">
+        <button><svg><use href="#i-min"/></svg></button>
+        <button><svg><use href="#i-max"/></svg></button>
+        <button class="close"><svg><use href="#i-x"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="topbar">
+    <div class="dev-id">
+      <div class="chipico"><svg><use href="#i-hex"/></svg></div>
+      <div class="txt">
+        <div class="crumb">产线 A / 注塑单元 / 设备总览</div>
+        <div class="name">S7-1200 · 注塑机 3#<span class="online"><i></i>PLC 在线</span></div>
+      </div>
+    </div>
+    <span class="ip">192.168.1.10:102</span>
+    <span class="ip">轮询 500 ms</span>
+    <div class="spacer"></div>
+    <div class="seg-ctl">
+      <button class="on" id="autoMode">自动</button>
+      <button id="manualMode">手动</button>
+    </div>
+    <button class="tbtn run" id="startBtn"><svg><use href="#i-play"/></svg>启动</button>
+    <button class="tbtn stop" id="stopBtn"><svg><use href="#i-stop"/></svg>停止</button>
+    <button class="tbtn estop" id="estopBtn"><svg><use href="#i-bolt"/></svg>急停</button>
+    <button class="bell" id="alarmBell"><svg><use href="#i-bell"/></svg><span class="badge" id="bellBadge">2</span></button>
+  </div>
+
+  <div class="shell">
+    <aside class="side">
+      <div class="group">监控</div>
+      <nav class="nav">
+        <button class="on"><svg><use href="#i-grid"/></svg>总览</button>
+        <button data-nav="工艺画面"><svg><use href="#i-flow"/></svg>工艺画面</button>
+        <button data-nav="参数设定"><svg><use href="#i-sliders"/></svg>参数设定</button>
+        <button data-nav="趋势曲线"><svg><use href="#i-trend"/></svg>趋势曲线</button>
+        <button data-nav="报警记录"><svg><use href="#i-alarm"/></svg>报警记录<span class="n" id="navAlarm">2</span></button>
+        <button data-nav="生产报表"><svg><use href="#i-report"/></svg>生产报表</button>
+      </nav>
+      <div class="divider"></div>
+      <div class="group">系统</div>
+      <nav class="nav">
+        <button data-nav="用户管理"><svg><use href="#i-user"/></svg>用户管理</button>
+        <button data-nav="通信设置"><svg><use href="#i-link"/></svg>通信设置</button>
+      </nav>
+      <div class="shift">
+        <div style="color:#8a9bb0;font-size:9px;margin-bottom:1px">当前班次 · 白班</div>
+        <div class="r"><span>班次产量</span><b>1,284 件</b></div>
+        <div class="r"><span>目标达成</span><b style="color:#6ee7b7">92.4 %</b></div>
+        <div class="r"><span>操作员</span><b>张工 / OP-07</b></div>
+      </div>
+      <div class="comm">
+        <div class="h"><svg><use href="#i-link"/></svg>通信状态<span class="l"></span></div>
+        <div class="row"><span>协议</span><b>S7comm</b></div>
+        <div class="row"><span>响应时间</span><b>12 ms</b></div>
+        <div class="row"><span>丢包率</span><b>0.00 %</b></div>
+        <div class="row"><span>累计连接</span><b>06:42:18</b></div>
+      </div>
+      <div class="ver">HMI Client 4.2.6 · 授权至 2027-06</div>
+    </aside>
+
+    <div class="content">
+      <div class="estop-banner" id="estopBanner">
+        <svg><use href="#i-bolt"/></svg><span><b>急停已触发</b> · 所有输出已切断，请确认现场安全后复位</span>
+        <button class="btn" id="resetBtn"><svg><use href="#i-reset"/></svg>复位急停</button>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="top"><svg><use href="#i-thermo"/></svg>料筒温度<span class="tr">▲ 0.6%</span></div>
+          <div class="mid"><span class="val" id="kpiTemp">68.4</span><span class="unit">℃</span></div>
+          <div class="sub">设定 70.0 ℃ · 区间 ±1.5</div>
+          <svg class="spark" viewBox="0 0 76 26" preserveAspectRatio="none"><path d="M0 18 L9 16 18 17 27 12 36 14 45 9 54 12 63 8 76 10" fill="none" stroke="#22d3ee" stroke-width="1.4"/><path d="M0 18 L9 16 18 17 27 12 36 14 45 9 54 12 63 8 76 10 V26 H0Z" fill="rgba(34,211,238,.1)"/></svg>
+        </div>
+        <div class="kpi a">
+          <div class="top"><svg><use href="#i-gauge"/></svg>液压压力<span class="tr">▲ 1.2%</span></div>
+          <div class="mid"><span class="val" id="kpiPressure">0.62</span><span class="unit">MPa</span></div>
+          <div class="sub">上限 0.80 MPa · 当前 77%</div>
+          <svg class="spark" viewBox="0 0 76 26" preserveAspectRatio="none"><path d="M0 15 L9 17 18 12 27 14 36 10 45 13 54 9 63 12 76 7" fill="none" stroke="#fbbf24" stroke-width="1.4"/><path d="M0 15 L9 17 18 12 27 14 36 10 45 13 54 9 63 12 76 7 V26 H0Z" fill="rgba(251,191,36,.1)"/></svg>
+        </div>
+        <div class="kpi b">
+          <div class="top"><svg><use href="#i-rpm"/></svg>螺杆转速<span class="tr down">▼ 0.3%</span></div>
+          <div class="mid"><span class="val">1,450</span><span class="unit">rpm</span></div>
+          <div class="sub">设定 1,460 rpm · 负载 62%</div>
+          <svg class="spark" viewBox="0 0 76 26" preserveAspectRatio="none"><path d="M0 10 L9 12 18 9 27 13 36 11 45 15 54 12 63 14 76 12" fill="none" stroke="#60a5fa" stroke-width="1.4"/><path d="M0 10 L9 12 18 9 27 13 36 11 45 15 54 12 63 14 76 12 V26 H0Z" fill="rgba(96,165,250,.1)"/></svg>
+        </div>
+        <div class="kpi g">
+          <div class="top"><svg><use href="#i-box"/></svg>班次产量<span class="tr">▲ 3.1%</span></div>
+          <div class="mid"><span class="val" id="kpiCount">1,284</span><span class="unit">件</span></div>
+          <div class="sub">目标 1,390 件 · 良品率 99.2%</div>
+          <svg class="spark" viewBox="0 0 76 26" preserveAspectRatio="none"><path d="M0 20 L9 18 18 19 27 15 36 16 45 12 54 13 63 9 76 6" fill="none" stroke="#34d399" stroke-width="1.4"/><path d="M0 20 L9 18 18 19 27 15 36 16 45 12 54 13 63 9 76 6 V26 H0Z" fill="rgba(52,211,153,.1)"/></svg>
+        </div>
+      </div>
+
+      <!-- 左列 -->
+      <div class="col">
+        <section class="card trend">
+          <div class="card-h">
+            <svg><use href="#i-trend"/></svg><b>实时趋势</b>
+            <span class="pill-tabs" style="margin-left:6px"><button>5 分</button><button class="on">30 分</button><button>1 时</button></span>
+            <div class="tail">
+              <span class="legend"><span><i style="background:#22d3ee"></i>料筒温度</span><span><i style="background:#fbbf24"></i>液压压力</span><span class="th">— — 温度上限</span></span>
+              <span class="live"><i></i>实时</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div class="y-axis">
+              <span>80 ℃</span><span>70</span><span>60</span><span>50</span><span>40</span>
+            </div>
+            <div class="plot" id="plot">
+              <svg id="chartSvg" preserveAspectRatio="none" viewBox="0 0 900 300">
+                <defs>
+                  <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#22d3ee" stop-opacity=".22"/>
+                    <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="gP" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fbbf24" stop-opacity=".16"/>
+                    <stop offset="1" stop-color="#fbbf24" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="#1e2a38" stroke-width="1">
+                  <line x1="0" y1="0" x2="900" y2="0"/><line x1="0" y1="75" x2="900" y2="75"/>
+                  <line x1="0" y1="150" x2="900" y2="150"/><line x1="0" y1="225" x2="900" y2="225"/><line x1="0" y1="300" x2="900" y2="300"/>
+                </g>
+                <g stroke="#1a2533" stroke-width="1" stroke-dasharray="2 6">
+                  <line x1="150" y1="0" x2="150" y2="300"/><line x1="300" y1="0" x2="300" y2="300"/>
+                  <line x1="450" y1="0" x2="450" y2="300"/><line x1="600" y1="0" x2="600" y2="300"/><line x1="750" y1="0" x2="750" y2="300"/>
+                </g>
+                <line x1="0" y1="38" x2="900" y2="38" stroke="#f87171" stroke-width="1.2" stroke-dasharray="6 5" opacity=".7"/>
+                <path id="areaT" fill="url(#gT)"/>
+                <path id="areaP" fill="url(#gP)"/>
+                <path id="lineT" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linejoin="round"/>
+                <path id="lineP" fill="none" stroke="#fbbf24" stroke-width="1.6" stroke-linejoin="round" opacity=".9"/>
+                <g id="cursor">
+                  <line x1="0" y1="0" x2="0" y2="300" stroke="#7c8fa5" stroke-width="1" stroke-dasharray="3 4"/>
+                  <circle r="3.5" fill="#22d3ee" stroke="#0b1017" stroke-width="1.5"/>
+                </g>
+              </svg>
+              <div class="chart-tip">料筒温度 <b class="c1" id="tipT">68.4 ℃</b><br>液压压力 <b class="c2" id="tipP">0.62 MPa</b></div>
+              <div class="x-axis"><span>13:14</span><span>13:20</span><span>13:26</span><span>13:32</span><span>13:38</span><span>13:44</span></div>
+            </div>
+            <div class="y-axis right">
+              <span>1.0</span><span>0.75</span><span>0.5</span><span>0.25</span><span>MPa</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card alarms">
+          <div class="card-h">
+            <svg><use href="#i-alarm"/></svg><b>报警记录</b>
+            <span style="font-size:8.5px;color:#fca5a5;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);padding:1px 5px;border-radius:3px">2 条未确认</span>
+            <div class="tail"><span>最近 24 小时 · 共 6 条</span></div>
+          </div>
+          <div class="alarm-head"><span>时间</span><span>级别</span><span>报警内容</span><span>来源</span><span>状态</span></div>
+          <div class="alarm crit" data-alarm>
+            <span class="tm">13:41:08</span><span class="lvl crit">紧急</span>
+            <span class="desc"><b>模具温度超限</b>78.6 ℃ &gt; 75.0 ℃</span>
+            <span class="src">AI-1024</span>
+            <button class="ack"><svg><use href="#i-check"/></svg>确认</button>
+          </div>
+          <div class="alarm" data-alarm>
+            <span class="tm">13:36:22</span><span class="lvl warn">警告</span>
+            <span class="desc"><b>冷却水流量低</b>当前 2.8 L/min</span>
+            <span class="src">AI-1031</span>
+            <button class="ack"><svg><use href="#i-check"/></svg>确认</button>
+          </div>
+          <div class="alarm info" data-alarm>
+            <span class="tm">12:58:40</span><span class="lvl info">提示</span>
+            <span class="desc"><b>计划保养提醒</b>距下次保养 48 小时</span>
+            <span class="src">SYS</span>
+            <button class="ack done">已确认</button>
+          </div>
+          <div class="alarm info" data-alarm>
+            <span class="tm">12:20:11</span><span class="lvl info">提示</span>
+            <span class="desc"><b>料位低于 20%</b>建议补充原料</span>
+            <span class="src">AI-1007</span>
+            <button class="ack done">已确认</button>
+          </div>
+          <div class="alarm-foot">
+            <span>紧急 <b>1</b></span><span>警告 2</span><span>提示 3</span>
+            <button class="btn" id="ackAll"><svg><use href="#i-check"/></svg>全部确认</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右列 -->
+      <div class="col">
+        <section class="card process">
+          <div class="card-h"><svg><use href="#i-flow"/></svg><b>工艺流程</b>
+            <div class="tail"><span class="pill-tabs"><button class="on">自动</button><button>单步</button></span></div>
+          </div>
+          <div class="flow" id="flow">
+            <svg viewBox="0 0 300 150">
+              <path class="pipe flowing" d="M76 38 H104"/>
+              <path class="pipe flowing" d="M168 38 H196"/>
+              <path class="pipe flowing" d="M224 58 V78 H258 V92"/>
+              <path class="pipe flowing" d="M214 110 H170"/>
+              <path class="pipe" d="M126 58 V92 H92 V110" stroke-dasharray="3 3" opacity=".55"/>
+
+              <g class="node active">
+                <rect x="18" y="16" width="58" height="44" rx="5"/>
+                <text class="nlabel" x="27" y="32">料斗</text>
+                <text class="nval" x="27" y="47">78 %</text>
+                <circle cx="67" cy="26" r="2" fill="#34d399"/>
+              </g>
+              <g class="node active">
+                <rect x="104" y="16" width="64" height="44" rx="5"/>
+                <text class="nlabel" x="113" y="32">干燥机</text>
+                <text class="nval" x="113" y="47">80 ℃</text>
+                <circle cx="157" cy="26" r="2" fill="#34d399"/>
+              </g>
+              <g class="node active">
+                <rect x="196" y="16" width="86" height="44" rx="5"/>
+                <text class="nlabel" x="205" y="32">注塑机 3#</text>
+                <text class="nval" x="205" y="47">230 ℃</text>
+                <circle cx="271" cy="26" r="2" fill="#34d399"/>
+              </g>
+              <g class="node active">
+                <rect x="218" y="92" width="64" height="42" rx="5"/>
+                <text class="nlabel" x="227" y="108">模具</text>
+                <text class="nval" x="227" y="122">合模</text>
+                <circle cx="271" cy="102" r="2" fill="#34d399"/>
+              </g>
+              <g class="node">
+                <rect x="92" y="92" width="78" height="42" rx="5"/>
+                <text class="nlabel" x="101" y="108">机械臂</text>
+                <text class="nval" x="101" y="122">待机</text>
+                <circle cx="159" cy="102" r="2" fill="#5e7188"/>
+              </g>
+              <g font-family="inherit" font-size="7.5" fill="#5e7188">
+                <text x="137" y="70">冷却水 2.8 L/min</text>
+                <text x="30" y="142">原料 PA66-GF30</text>
+              </g>
+            </svg>
+            <div class="cycle">
+              <div><span>当前周期</span><b><span id="cycleNow">12.4</span><small>s</small></b></div>
+              <div><span>目标节拍</span><b>12.0<small>s</small></b></div>
+              <div><span>良品率</span><b>99.2<small>%</small></b></div>
+            </div>
+            <div class="proc-foot">
+              <div class="pfr"><span>模具寿命</span><b>82 %</b><div class="pbar"><i style="width:82%"></i></div></div>
+              <div class="pfr"><span>液压油温</span><b>46 ℃</b><div class="pbar warm"><i style="width:58%"></i></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card params">
+          <div class="card-h"><svg><use href="#i-sliders"/></svg><b>工艺参数</b>
+            <div class="tail"><span id="paramState" style="color:#6ee7b7">已下发</span><span>·</span><span style="font-family:var(--mono)">DB1.DBD20</span></div>
+          </div>
+          <div class="card-b">
+            <div class="ctrl">
+              <div class="top">目标料筒温度<b><span class="pv" data-val="70.0">70.0</span><small>℃</small></b></div>
+              <input type="range" min="50" max="90" step="0.5" value="70" data-out="pv">
+              <div class="scale"><span>50</span><span>70</span><span>90</span></div>
+            </div>
+            <div class="ctrl">
+              <div class="top">液压压力上限<b><span class="pv" data-val="0.80">0.80</span><small>MPa</small></b></div>
+              <input type="range" min="0.2" max="1.2" step="0.01" value="0.8" data-out="pv2" data-fix="2">
+              <div class="scale"><span>0.2</span><span>0.7</span><span>1.2</span></div>
+            </div>
+            <div class="ctrl">
+              <div class="top">注射速度<b><span class="pv" data-val="65">65</span><small>%</small></b></div>
+              <input type="range" min="10" max="100" step="1" value="65" data-out="pv3">
+              <div class="scale"><span>10</span><span>55</span><span>100</span></div>
+            </div>
+            <div class="ctrl" style="margin-bottom:4px">
+              <div class="top">保压时间<b><span class="pv" data-val="3.2">3.2</span><small>s</small></b></div>
+              <input type="range" min="0.5" max="8" step="0.1" value="3.2" data-out="pv4" data-fix="1">
+              <div class="scale"><span>0.5</span><span>4.0</span><span>8.0</span></div>
+            </div>
+            <div class="mode-row">输出使能
+              <div class="seg-ctl"><button class="on" id="outOn">ON</button><button id="outOff">OFF</button></div>
+            </div>
+            <div class="io-row">
+              <span class="io"><i></i>Y0.0 加热</span><span class="io"><i></i>Y0.2 合模</span><span class="io off"><i></i>Y0.4 顶针</span>
+            </div>
+            <div class="param-actions">
+              <button class="pbtn"><svg><use href="#i-reset"/></svg>恢复默认</button>
+              <button class="pbtn primary" id="writeBtn"><svg><use href="#i-save"/></svg>写入 PLC</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer class="statusbar">
+    <div class="seg"><i class="dot" id="runDot"></i><b id="runState">运行中</b></div>
+    <div class="seg">模式 <b id="modeState">自动</b></div>
+    <div class="seg">S7-1200 · 192.168.1.10</div>
+    <div class="seg">扫描周期 <b>12 ms</b></div>
+    <div class="seg">点数 <b>128 / 256</b></div>
+    <div class="right">
+      <div class="seg">安全门 <b style="color:#6ee7b7">已关闭</b></div>
+      <div class="seg" id="sbClock">2026-11-25 13:44:08</div>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><svg><use href="#i-bolt"/></svg><span id="toastText">提示</span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const pad = n => String(n).padStart(2,'0');
+
+function toast(text){
+  const t = $('#toast');
+  $('#toastText').textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* 演示时钟：从 13:44:08 开始走，与图表/报警时间保持一致 */
+let demo = new Date(2026, 10, 25, 13, 44, 8);
+function tickClock(){
+  demo = new Date(demo.getTime() + 1000);
+  const s = `${demo.getFullYear()}-${pad(demo.getMonth()+1)}-${pad(demo.getDate())} ${pad(demo.getHours())}:${pad(demo.getMinutes())}:${pad(demo.getSeconds())}`;
+  $('#titleClock').textContent = s;
+  $('#sbClock').textContent = s;
+}
+tickClock(); setInterval(tickClock, 1000);
+
+/* 复选框式切换的模拟：确认报警 */
+$$('.ack').forEach(btn=>{
+  if(btn.classList.contains('done')) return;
+  btn.addEventListener('click', ()=>{
+    btn.classList.add('done'); btn.innerHTML = '已确认';
+    const row = btn.closest('.alarm');
+    row.style.opacity = '.55';
+    const left = document.querySelectorAll('.ack:not(.done)').length;
+    $('#bellBadge').textContent = left;
+    $('#bellBadge').style.display = left ? 'grid' : 'none';
+    $('#navAlarm').textContent = left;
+    if(!left) $('#navAlarm').style.display = 'none';
+    toast('报警已确认');
+  });
+});
+$('#ackAll').addEventListener('click', ()=>{
+  $$('.ack:not(.done)').forEach(b=>{ b.classList.add('done'); b.innerHTML='已确认'; b.closest('.alarm').style.opacity='.55'; });
+  $('#bellBadge').style.display='none';
+  $('#navAlarm').style.display='none';
+  toast('全部报警已确认');
+});
+$('#alarmBell').addEventListener('click', ()=>toast('2 条未确认报警 · 请前往报警记录处理'));
+
+/* 运行控制 */
+let running = true;
+function setRunning(on){
+  running = on;
+  $('#runState').textContent = on ? '运行中' : '已停止';
+  $('#runDot').style.background = on ? 'var(--green)' : 'var(--amber)';
+  $('#startBtn').classList.toggle('run', on);
+  $('#startBtn').style.opacity = on ? '1' : '.65';
+  $('#cycleNow').textContent = on ? '12.4' : '—';
+  document.getElementById('flow').classList.toggle('paused', !on);
+}
+$('#startBtn').addEventListener('click', ()=>{ if(running){ toast('设备已在运行中'); return; } setRunning(true); toast('产线 A 启动指令已下发'); });
+$('#stopBtn').addEventListener('click', ()=>{ if(!running){ toast('设备已停止'); return; } setRunning(false); toast('停止指令已下发，设备已平稳停机'); });
+$('#estopBtn').addEventListener('click', ()=>{
+  setRunning(false);
+  $('#estopBanner').classList.add('show');
+  $('#runState').textContent = '急停';
+  $('#runDot').style.background = 'var(--red)';
+  toast('急停已触发 · 输出已切断');
+});
+$('#resetBtn').addEventListener('click', ()=>{
+  $('#estopBanner').classList.remove('show');
+  $('#runState').textContent = '已停止';
+  $('#runDot').style.background = 'var(--amber)';
+  toast('急停已复位，请重新启动设备');
+});
+
+/* 自动 / 手动 */
+$('#autoMode').addEventListener('click', ()=>{
+  $('#autoMode').classList.add('on'); $('#manualMode').classList.remove('on');
+  $('#modeState').textContent = '自动'; toast('已切换至自动模式');
+});
+$('#manualMode').addEventListener('click', ()=>{
+  $('#manualMode').classList.add('on'); $('#autoMode').classList.remove('on');
+  $('#modeState').textContent = '手动'; toast('已切换至手动模式');
+});
+
+/* 输出使能 */
+$('#outOn').addEventListener('click', ()=>{ $('#outOn').classList.add('on'); $('#outOff').classList.remove('on'); toast('输出已使能'); });
+$('#outOff').addEventListener('click', ()=>{ $('#outOff').classList.add('on'); $('#outOn').classList.remove('on'); toast('输出已禁用'); });
+
+/* 参数滑块 */
+const outs = ['pv','pv2','pv3','pv4'];
+$$('input[type=range]').forEach((inp, i)=>{
+  inp.addEventListener('input', ()=>{
+    const box = inp.closest('.ctrl');
+    const val = box.querySelector('.pv');
+    const fix = inp.dataset.fix ? Number(inp.dataset.fix) : 1;
+    val.textContent = Number(inp.value).toFixed(fix);
+    $('#paramState').textContent = '未下发';
+    $('#paramState').style.color = 'var(--amber)';
+  });
+});
+$('#writeBtn').addEventListener('click', ()=>{
+  $('#paramState').textContent = '已下发';
+  $('#paramState').style.color = '#6ee7b7';
+  toast('参数已写入 PLC (DB1)');
+});
+
+/* 侧栏 */
+$$('.nav button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    if(b.classList.contains('on')) return;
+    if(b.dataset.nav){
+      toast('布局演示：仅「总览」包含完整监控画面');
+    }
+  });
+});
+
+/* 趋势图 */
+const WIDTH = 900, HEIGHT = 300;
+const N = 60;
+let seriesT = [], seriesP = [];
+let tBase = 68.4, pBase = 0.62;
+for(let i=0;i<N;i++){
+  tBase += (Math.random()-0.5)*0.9;
+  tBase = Math.min(72, Math.max(65, tBase));
+  pBase += (Math.random()-0.5)*0.02;
+  pBase = Math.min(0.68, Math.max(0.56, pBase));
+  seriesT.push(tBase); seriesP.push(pBase);
+}
+function yTemp(v){ return HEIGHT - ((v-40)/(80-40))*HEIGHT; }
+function yPress(v){ return HEIGHT - (v/1.0)*HEIGHT; }
+function buildPath(arr, map, smoothArea){
+  return arr.map((v,i)=>{
+    const x = (i/(N-1))*WIDTH;
+    const y = map(v);
+    return `${i?'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(' ');
+}
+function renderChart(){
+  const lineT = buildPath(seriesT, yTemp);
+  const lineP = buildPath(seriesP, yPress);
+  const areaT = lineT + ` L${WIDTH} ${HEIGHT} L0 ${HEIGHT} Z`;
+  const areaP = lineP + ` L${WIDTH} ${HEIGHT} L0 ${HEIGHT} Z`;
+  document.getElementById('lineT').setAttribute('d', lineT);
+  document.getElementById('lineP').setAttribute('d', lineP);
+  document.getElementById('areaT').setAttribute('d', areaT);
+  document.getElementById('areaP').setAttribute('d', areaP);
+  const cx = WIDTH, cyT = yTemp(seriesT[N-1]), cyP = yPress(seriesP[N-1]);
+  const g = document.getElementById('cursor');
+  g.querySelector('line').setAttribute('x1', cx);
+  g.querySelector('line').setAttribute('x2', cx);
+  const c = g.querySelector('circle');
+  c.setAttribute('cx', cx - 4);
+  c.setAttribute('cy', cyT);
+  $('#tipT').textContent = seriesT[N-1].toFixed(1) + ' ℃';
+  $('#tipP').textContent = seriesP[N-1].toFixed(2) + ' MPa';
+  $('#kpiTemp').textContent = seriesT[N-1].toFixed(1);
+  $('#kpiPressure').textContent = seriesP[N-1].toFixed(2);
+}
+renderChart();
+setInterval(()=>{
+  if(!running) return;
+  let t = seriesT[N-1] + (Math.random()-0.5)*0.6;
+  t = Math.min(72, Math.max(66, t));
+  let p = seriesP[N-1] + (Math.random()-0.5)*0.015;
+  p = Math.min(0.68, Math.max(0.57, p));
+  seriesT.push(t); seriesT.shift();
+  seriesP.push(p); seriesP.shift();
+  renderChart();
+}, 2200);
+
+/* 产量增长 */
+setInterval(()=>{
+  if(!running) return;
+  const el = $('#kpiCount');
+  const v = parseInt(el.textContent.replace(/,/g,'')) + 1;
+  el.textContent = v.toLocaleString();
+}, 7000);
+</script>
+</body>
+</html>

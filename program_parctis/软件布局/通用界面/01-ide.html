@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDE 代码编辑器布局</title>
+<style>
+  :root{
+    --bg:#1e1e1e; --side:#252526; --activity:#333333; --titlebar:#3c3c3c;
+    --line:#3c3c3c; --line-soft:#2b2b2b;
+    --text:#d4d4d4; --muted:#9d9d9d; --dim:#858585;
+    --accent:#007acc;
+    --k:#569cd6; --s:#ce9178; --c:#6a9955; --f:#dcdcaa; --t:#4ec9b0; --n:#b5cea8; --v:#9cdcfe; --tag:#569cd6;
+    --mono:"JetBrains Mono","Cascadia Code",Consolas,"Noto Sans Mono CJK SC",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:#15161a;
+    font-family:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block}
+  ::-webkit-scrollbar{width:12px;height:12px}
+  ::-webkit-scrollbar-thumb{background:#424242;border:3px solid transparent;background-clip:padding-box;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#4f4f4f;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-corner{background:transparent}
+
+  .win{
+    width:min(1460px,100vw); height:100vh;
+    display:grid;grid-template-rows:34px 1fr 22px;
+    background:var(--bg);overflow:hidden;
+  }
+
+  /* ---------- 标题栏 ---------- */
+  .titlebar{
+    display:flex;align-items:center;gap:14px;padding:0 12px;
+    background:var(--titlebar);border-bottom:1px solid #2b2b2b;user-select:none;
+  }
+  .traffic{display:flex;gap:8px}
+  .traffic i{width:12px;height:12px;border-radius:50%;display:block}
+  .traffic i:nth-child(1){background:#ff5f57}
+  .traffic i:nth-child(2){background:#febc2e}
+  .traffic i:nth-child(3){background:#28c840}
+  .menus{display:flex;gap:2px;color:#cccccc;font-size:12.5px;margin-left:6px}
+  .menus span{padding:4px 7px;border-radius:4px;cursor:default}
+  .menus span:hover{background:rgba(255,255,255,.1)}
+  .tb-search{
+    flex:1;max-width:520px;margin:0 auto;height:24px;border-radius:6px;
+    background:#2b2b2b;border:1px solid #4a4a4a;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    color:#9b9b9b;font-size:12px;cursor:text;
+  }
+  .tb-search svg{width:13px;height:13px;opacity:.8}
+  .wctl{display:flex;gap:2px;margin-left:auto}
+  .wctl button{width:28px;height:24px;display:grid;place-items:center;border-radius:4px;color:#bbb}
+  .wctl button:hover{background:rgba(255,255,255,.1)}
+  .wctl button.close:hover{background:#e81123;color:#fff}
+  .wctl svg{width:11px;height:11px}
+
+  /* ---------- 工作区 ---------- */
+  .bench{display:flex;min-height:0;overflow:hidden}
+
+  .activity{
+    width:48px;flex:none;background:var(--activity);
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px;
+  }
+  .activity button{
+    width:48px;height:42px;display:grid;place-items:center;
+    color:#9d9d9d;border-left:2px solid transparent;position:relative;
+  }
+  .activity button svg{width:22px;height:22px}
+  .activity button:hover{color:#fff}
+  .activity button.on{color:#fff;border-left-color:var(--accent)}
+  .activity .spacer{flex:1}
+  .badge{
+    position:absolute;right:12px;top:7px;min-width:15px;height:15px;border-radius:8px;
+    background:#007acc;color:#fff;font-size:9px;line-height:15px;text-align:center;padding:0 3px;
+  }
+
+  .side{
+    width:254px;flex:none;background:var(--side);
+    display:flex;flex-direction:column;min-height:0;border-right:1px solid #1b1b1b;
+  }
+  .side-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 14px 7px;font-size:11px;letter-spacing:.08em;color:#bbbbbb;
+  }
+  .side-head .dots{color:#999;letter-spacing:1px;font-size:14px}
+  .side-actions{display:flex;gap:2px;padding:0 8px 6px}
+  .side-actions button{
+    width:24px;height:24px;display:grid;place-items:center;border-radius:4px;color:#cccccc;
+  }
+  .side-actions button:hover{background:#37373d}
+  .side-actions svg{width:15px;height:15px}
+
+  .tree{flex:1;overflow:auto;padding:2px 0 10px;font-size:12.5px}
+  .row{
+    display:flex;align-items:center;gap:5px;height:23px;padding:0 10px 0 8px;
+    color:#cccccc;cursor:default;white-space:nowrap;
+  }
+  .row:hover{background:#2a2d2e}
+  .row.sel{background:#37373d;color:#fff}
+  .row .chev{width:12px;height:12px;flex:none;color:#bbb;transition:transform .15s}
+  .row .fi{width:15px;height:15px;flex:none}
+  .row .n{overflow:hidden;text-overflow:ellipsis}
+  .row .mod{margin-left:auto;color:#d7ba7d;font-size:11px}
+  .row.depth1{padding-left:20px}
+  .row.depth2{padding-left:34px}
+  .row.depth3{padding-left:48px}
+  .tree .files{padding-left:4px}
+
+  .outline{border-top:1px solid var(--line-soft);flex:none}
+  .outline-head{
+    display:flex;align-items:center;justify-content:space-between;
+    height:30px;padding:0 12px;font-size:11px;letter-spacing:.06em;color:#bbb;
+  }
+  .outline-body{padding:2px 12px 10px;color:#bdbdbd;font-size:12px;display:grid;gap:5px}
+  .outline-body span{display:flex;gap:6px;align-items:center}
+  .outline-body span::before{content:"";width:6px;height:6px;border-radius:50%;background:#5a5a5a}
+  .outline-body .lvl2{padding-left:14px;color:#9d9d9d}
+
+  .editor{flex:1;min-width:0;display:grid;grid-template-rows:36px 26px 1fr 176px;background:var(--bg)}
+
+  .tabs{display:flex;align-items:stretch;background:#252526;overflow:hidden}
+  .tab{
+    display:flex;align-items:center;gap:7px;padding:0 12px;min-width:0;
+    background:#2d2d2d;color:#969696;border-right:1px solid #252526;
+    border-top:1px solid transparent;font-size:12.5px;
+    max-width:220px;
+  }
+  .tab.active{background:var(--bg);color:#fff;border-top-color:var(--accent)}
+  .tab .fi{width:14px;height:14px;flex:none}
+  .tab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tab .x{width:16px;height:16px;display:grid;place-items:center;border-radius:3px;color:#bbb;margin-left:2px;flex:none}
+  .tab .x:hover{background:#444}
+  .tab .dot{width:7px;height:7px;border-radius:50%;background:#d7ba7d;flex:none}
+  .tab-add{width:34px;display:grid;place-items:center;color:#999;background:#252526}
+  .tab-add:hover{color:#fff}
+  .tab-add svg{width:14px;height:14px}
+
+  .crumbs{
+    display:flex;align-items:center;gap:4px;padding:0 16px;
+    font-size:12px;color:#a9a9a9;border-bottom:1px solid var(--line-soft);
+    overflow:hidden;white-space:nowrap;
+  }
+  .crumbs span{padding:1px 4px;border-radius:3px}
+  .crumbs span:hover{background:#2a2d2e}
+  .crumbs .sep{color:#666;padding:0}
+  .crumbs .fi{width:13px;height:13px}
+
+  .code-wrap{display:flex;min-height:0;overflow:hidden;position:relative}
+  .code{
+    flex:1;overflow:auto;font-family:var(--mono);font-size:13px;line-height:20px;
+    padding:12px 0 60px;counter-reset:line;
+  }
+  .cline{position:relative;white-space:pre;padding:0 40px 0 72px;min-height:20px}
+  .cline::before{
+    counter-increment:line;content:counter(line);
+    position:absolute;left:8px;width:48px;text-align:right;
+    color:#6e7681;font-size:12px;user-select:none;
+  }
+  .cline.hl{background:#2a2d2e;box-shadow:inset 2px 0 0 #6a9955}
+  .cline.hl::before{color:#c6c6c6}
+  .cline span{color:var(--text)}
+  .k{color:var(--k)} .s{color:var(--s)} .c{color:var(--c)} .f{color:var(--f)}
+  .t{color:var(--t)} .n{color:var(--n)} .v{color:var(--v)} .tag{color:var(--tag)}
+  .op{color:#d4d4d4} .attr{color:#9cdcfe}
+  .code em{font-style:normal;background:rgba(0,122,204,.18);border-bottom:1px solid rgba(0,122,204,.5)}
+
+  .minimap{
+    width:74px;flex:none;background:#1e1e1e;border-left:1px solid #2a2a2a;
+    padding:12px 8px;overflow:hidden;opacity:.85;
+  }
+  .minimap i{display:block;height:2px;margin-bottom:2px;border-radius:1px;background:#4b4b4b}
+  .minimap i:nth-child(3n){width:70%;background:#569cd6;opacity:.6}
+  .minimap i:nth-child(4n){width:45%;background:#ce9178;opacity:.5}
+  .minimap i:nth-child(5n){width:85%;background:#4ec9b0;opacity:.45}
+
+  .panel{border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+  .panel-head{display:flex;align-items:center;gap:18px;padding:0 14px;height:34px;flex:none}
+  .panel-head b{
+    font-size:11px;letter-spacing:.08em;color:#e7e7e7;font-weight:600;position:relative;
+    padding:10px 0;display:flex;align-items:center;gap:6px;
+  }
+  .panel-head b.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:#e7e7e7}
+  .panel-head b:not(.on){color:#8d8d8d;font-weight:500}
+  .panel-head .count{font-size:10px;background:#4d4d4d;padding:0 5px;border-radius:8px;color:#ddd}
+  .panel-head .acts{margin-left:auto;display:flex;gap:4px;color:#bbb}
+  .panel-head .acts button{width:22px;height:22px;display:grid;place-items:center;border-radius:4px}
+  .panel-head .acts button:hover{background:#37373d}
+  .panel-head .acts svg{width:13px;height:13px}
+  .terminal{
+    flex:1;overflow:auto;padding:4px 16px 12px;
+    font-family:var(--mono);font-size:12.5px;line-height:19px;color:#cccccc;
+  }
+  .terminal .cmd{color:#d7ba7d}
+  .terminal .ok{color:#89d185}
+  .terminal .dim{color:#8a8a8a}
+  .terminal .path{color:#3794ff}
+  .terminal .warn{color:#cca700}
+
+  .status{
+    display:flex;align-items:center;gap:16px;background:var(--accent);
+    color:#fff;font-size:11.5px;padding:0 10px;user-select:none;
+  }
+  .status .item{display:flex;align-items:center;gap:4px;padding:0 4px;height:100%}
+  .status .item:hover{background:rgba(255,255,255,.15)}
+  .status .right{margin-left:auto;display:flex;align-items:center;gap:4px}
+  .status svg{width:12px;height:12px}
+  .status .bell{position:relative}
+
+  @media (max-width:1100px){
+    .side{width:220px}
+    .minimap{display:none}
+    .tb-search{max-width:320px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M4 4.5h6l2 2h8v13H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><circle cx="7" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 8.4v7.2M17 11.4c0 3-3 3.4-6 3.6" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><path d="M12 5v3M8 8h8a3 3 0 0 1 3 3v3a7 7 0 0 1-14 0v-3a3 3 0 0 1 3-3Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 12h3M18 12h3M4 6l3 2M20 6l-3 2M4 19l3-2M20 19l-3-2M12 14v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13" y="4" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="4" y="13" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16.5 13.5v7M13 17h7" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 20c1.4-3.6 4-5 7-5s5.6 1.4 7 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 1.5h5L13 5.5v9H4z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M9 1.8V5.5h3.7" fill="none" stroke="currentColor" stroke-width="1.1"/></symbol>
+    <symbol id="i-newfile" viewBox="0 0 16 16"><path d="M3.5 1.5h5.6L13 5.4v9H3.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 2v3.5h3.5M8.3 8v4M6.3 10h4" stroke="currentColor" stroke-width="1.2" fill="none"/></symbol>
+    <symbol id="i-newfolder" viewBox="0 0 16 16"><path d="M1.5 3.5h4.6L8 5.2h6.5v8H1.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 7.4v4M6 9.4h4" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.7-3.7M13 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-split" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 3v10" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-more" viewBox="0 0 16 16"><circle cx="4" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="12" cy="8" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 16 16"><circle cx="5" cy="4" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="5" cy="12" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="11" cy="6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5 5.6v4.8M11 7.6c0 2-2 2.4-4 2.6" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-error" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2.4 14.4 13.6H1.6z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 6v3.4M8 11.6v.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4.5 11h7l-1-1.6V6.5a2.5 2.5 0 0 0-5 0v2.9zM6.5 12.6a1.6 1.6 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.4v2.8h-2.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <!-- 标题栏 -->
+  <header class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="menus">
+      <span>文件</span><span>编辑</span><span>选择</span><span>查看</span><span>转到</span><span>运行</span><span>终端</span><span>帮助</span>
+    </div>
+    <div class="tb-search"><svg><use href="#i-search"/></svg>app.js — 学习笔记</div>
+    <div class="wctl">
+      <button aria-label="最小化"><svg><use href="#i-min"/></svg></button>
+      <button aria-label="最大化"><svg><use href="#i-max"/></svg></button>
+      <button class="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <div class="bench">
+    <!-- 活动栏 -->
+    <nav class="activity">
+      <button class="on" title="资源管理器"><svg><use href="#i-files"/></svg></button>
+      <button title="搜索"><svg><use href="#i-search"/></svg></button>
+      <button title="源代码管理"><svg><use href="#i-git"/></svg><span class="badge">2</span></button>
+      <button title="运行和调试"><svg><use href="#i-bug"/></svg></button>
+      <button title="扩展"><svg><use href="#i-ext"/></svg></button>
+      <span class="spacer"></span>
+      <button title="账户"><svg><use href="#i-user"/></svg></button>
+      <button title="设置"><svg><use href="#i-gear"/></svg></button>
+    </nav>
+
+    <!-- 侧边栏 -->
+    <aside class="side">
+      <div class="side-head">
+        <span>资源管理器</span>
+        <span class="dots">•••</span>
+      </div>
+      <div class="side-actions">
+        <button title="新建文件"><svg><use href="#i-newfile"/></svg></button>
+        <button title="新建文件夹"><svg><use href="#i-newfolder"/></svg></button>
+        <button title="刷新"><svg><use href="#i-refresh"/></svg></button>
+        <button title="全部折叠"><svg><use href="#i-collapse"/></svg></button>
+      </div>
+      <div class="tree">
+        <div class="row"><svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg><svg class="fi" style="color:#dcb67a"><use href="#i-files"/></svg><span class="n">learning-notes</span></div>
+        <div class="row depth1"><svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg><svg class="fi" style="color:#dcb67a"><use href="#i-files"/></svg><span class="n">src</span></div>
+        <div class="row depth2"><svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg><svg class="fi" style="color:#dcb67a"><use href="#i-files"/></svg><span class="n">components</span></div>
+        <div class="row depth3 sel"><svg class="chev" style="visibility:hidden"><use href="#i-chev"/></svg><svg class="fi" style="color:#41b883"><use href="#i-file"/></svg><span class="n">App.vue</span><span class="mod">M</span></div>
+        <div class="row depth3"><svg class="chev" style="visibility:hidden"><use href="#i-chev"/></svg><svg class="fi" style="color:#41b883"><use href="#i-file"/></svg><span class="n">NavBar.vue</span></div>
+        <div class="row depth3"><svg class="chev" style="visibility:hidden"><use href="#i-chev"/></svg><svg class="fi" style="color:#41b883"><use href="#i-file"/></svg><span class="n">SideList.vue</span></div>
+        <div class="row depth2"><svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg><svg class="fi" style="color:#dcb67a"><use href="#i-files"/></svg><span class="n">views</span></div>
+        <div class="row depth3"><svg class="chev" style="visibility:hidden"><use href="#i-chev"/></svg><svg class="fi" style="color:#41b883"><use href="#i-file"/></svg><span class="n">HomeView.vue</span></div>
+        <div class="row depth3"><svg class="chev" style="visibility:hidden"><use href="#i-chev"/></svg><svg class="fi" style="color:#41b883"><use href="#i-file"/></svg><span class="n">AboutView.vue</span></div>
+        <div class="row depth2"><svg class="chev" style="transform:rotate(90deg)"><use href="#i-chev"/></svg><svg class="fi" style="color:#dcb67a"><use href="#i-files"/></svg><span class="n">assets</span></div>
+        <div class="row depth3"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#a074c4"><use href="#i-file"/></svg><span class="n">logo.svg</span></div>
+        <div class="row depth2"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#f1e05a"><use href="#i-file"/></svg><span class="n">main.js</span></div>
+        <div class="row depth2"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#f1e05a"><use href="#i-file"/></svg><span class="n">router.js</span></div>
+        <div class="row depth1"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#e34c26"><use href="#i-file"/></svg><span class="n">index.html</span></div>
+        <div class="row depth1"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#cb3837"><use href="#i-file"/></svg><span class="n">package.json</span></div>
+        <div class="row depth1"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#519aba"><use href="#i-file"/></svg><span class="n">vite.config.js</span></div>
+        <div class="row depth1"><svg style="visibility:hidden" class="chev"><use href="#i-chev"/></svg><svg class="fi" style="color:#519aba"><use href="#i-file"/></svg><span class="n">README.md</span></div>
+      </div>
+      <div class="outline">
+        <div class="outline-head"><span>大纲</span><span>时间线</span></div>
+        <div class="outline-body">
+          <span>App</span>
+          <span class="lvl2">data</span>
+          <span class="lvl2">computed</span>
+          <span class="lvl2">methods</span>
+          <span>style</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 编辑区 -->
+    <main class="editor">
+      <div class="tabs">
+        <div class="tab active">
+          <svg class="fi" style="color:#41b883"><use href="#i-file"/></svg>
+          <span class="nm">App.vue</span><span class="dot"></span>
+          <span class="x"><svg width="10" height="10"><use href="#i-close"/></svg></span>
+        </div>
+        <div class="tab">
+          <svg class="fi" style="color:#f1e05a"><use href="#i-file"/></svg>
+          <span class="nm">main.js</span>
+          <span class="x"><svg width="10" height="10"><use href="#i-close"/></svg></span>
+        </div>
+        <div class="tab">
+          <svg class="fi" style="color:#cb3837"><use href="#i-file"/></svg>
+          <span class="nm">package.json</span>
+          <span class="x"><svg width="10" height="10"><use href="#i-close"/></svg></span>
+        </div>
+        <button class="tab-add"><svg><use href="#i-plus"/></svg></button>
+      </div>
+
+      <div class="crumbs">
+        <span>learning-notes</span><span class="sep">›</span>
+        <span>src</span><span class="sep">›</span>
+        <span>components</span><span class="sep">›</span>
+        <svg class="fi" style="color:#41b883"><use href="#i-file"/></svg>
+        <span>App.vue</span><span class="sep">›</span>
+        <span>App</span><span class="sep">›</span>
+        <span>computed</span><span class="sep">›</span>
+        <span>filteredTodos</span>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code" contenteditable="false" spellcheck="false">
+<div class="cline"><span class="c">&lt;!-- App.vue · 任务清单主界面 --&gt;</span></div>
+<div class="cline"><span class="tag">&lt;script</span> <span class="attr">setup</span><span class="tag">&gt;</span></div>
+<div class="cline"><span class="k">import</span> { ref, computed } <span class="k">from</span> <span class="s">'vue'</span></div>
+<div class="cline"><span class="k">import</span> NavBar <span class="k">from</span> <span class="s">'./NavBar.vue'</span></div>
+<div class="cline"><span class="k">import</span> SideList <span class="k">from</span> <span class="s">'./SideList.vue'</span></div>
+<div class="cline"></div>
+<div class="cline"><span class="k">const</span> <span class="v">filter</span> = <span class="f">ref</span>(<span class="s">'all'</span>)</div>
+<div class="cline"><span class="k">const</span> <span class="v">todos</span> = <span class="f">ref</span>([</div>
+<div class="cline">  { <span class="v">id</span>: <span class="n">1</span>, <span class="v">text</span>: <span class="s">'梳理界面布局'</span>, <span class="v">done</span>: <span class="k">true</span> },</div>
+<div class="cline">  { <span class="v">id</span>: <span class="n">2</span>, <span class="v">text</span>: <span class="s">'实现三栏自适应'</span>, <span class="v">done</span>: <span class="k">false</span> },</div>
+<div class="cline">  { <span class="v">id</span>: <span class="n">3</span>, <span class="v">text</span>: <span class="s">'补充键盘快捷键'</span>, <span class="v">done</span>: <span class="k">false</span> },</div>
+<div class="cline">])</div>
+<div class="cline"></div>
+<div class="cline"><span class="k">const</span> <span class="v">filteredTodos</span> = <span class="f">computed</span>(() =&gt; {</div>
+<div class="cline">  <span class="k">if</span> (<span class="v">filter</span>.<span class="v">value</span> === <span class="s">'active'</span>) {</div>
+<div class="cline">    <span class="k">return</span> <span class="v">todos</span>.<span class="v">value</span>.<span class="f">filter</span>(<span class="v">t</span> =&gt; !<span class="v">t</span>.<span class="v">done</span>)</div>
+<div class="cline">  }</div>
+<div class="cline"><em>  <span class="k">return</span> <span class="v">todos</span>.<span class="v">value</span></em></div>
+<div class="cline">})</div>
+<div class="cline"></div>
+<div class="cline"><span class="k">function</span> <span class="f">toggle</span>(<span class="v">todo</span>) {</div>
+<div class="cline">  <span class="v">todo</span>.<span class="v">done</span> = !<span class="v">todo</span>.<span class="v">done</span></div>
+<div class="cline">}</div>
+<div class="cline"><span class="tag">&lt;/script&gt;</span></div>
+<div class="cline"></div>
+<div class="cline"><span class="tag">&lt;template&gt;</span></div>
+<div class="cline">  <span class="tag">&lt;div</span> <span class="attr">class</span>=<span class="s">"app-shell"</span><span class="tag">&gt;</span></div>
+<div class="cline">    <span class="tag">&lt;NavBar</span> <span class="attr">:filter</span>=<span class="s">"filter"</span> <span class="tag">/&gt;</span></div>
+<div class="cline">    <span class="tag">&lt;main</span> <span class="attr">class</span>=<span class="s">"content"</span><span class="tag">&gt;</span></div>
+<div class="cline">      <span class="tag">&lt;SideList</span> <span class="attr">:items</span>=<span class="s">"filteredTodos"</span> <span class="tag">/&gt;</span></div>
+<div class="cline">    <span class="tag">&lt;/main&gt;</span></div>
+<div class="cline">  <span class="tag">&lt;/div&gt;</span></div>
+<div class="cline"><span class="tag">&lt;/template&gt;</span></div>
+<div class="cline"></div>
+<div class="cline"><span class="tag">&lt;style</span> <span class="attr">scoped</span><span class="tag">&gt;</span></div>
+<div class="cline"><span class="t">.app-shell</span> {</div>
+<div class="cline">  <span class="v">display</span>: flex;</div>
+<div class="cline">  <span class="v">height</span>: <span class="n">100vh</span>;</div>
+<div class="cline">  <span class="v">background</span>: <span class="n">#f7f8fa</span>;</div>
+<div class="cline">}</div>
+<div class="cline"><span class="tag">&lt;/style&gt;</span></div>
+        </div>
+        <div class="minimap" aria-hidden="true">
+          <i style="width:60%"></i><i style="width:82%"></i><i style="width:52%"></i><i style="width:90%"></i><i style="width:35%"></i>
+          <i style="width:74%"></i><i style="width:48%"></i><i style="width:88%"></i><i style="width:66%"></i><i style="width:30%"></i>
+          <i style="width:92%"></i><i style="width:58%"></i><i style="width:76%"></i><i style="width:40%"></i><i style="width:84%"></i>
+          <i style="width:62%"></i><i style="width:24%"></i><i style="width:80%"></i><i style="width:50%"></i><i style="width:70%"></i>
+          <i style="width:36%"></i><i style="width:86%"></i><i style="width:54%"></i><i style="width:78%"></i><i style="width:44%"></i>
+          <i style="width:68%"></i><i style="width:90%"></i><i style="width:28%"></i><i style="width:72%"></i><i style="width:56%"></i>
+          <i style="width:38%"></i><i style="width:82%"></i><i style="width:60%"></i><i style="width:46%"></i><i style="width:94%"></i>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <b>问题 <span class="count">0</span></b>
+          <b>输出</b>
+          <b>调试控制台</b>
+          <b class="on">终端</b>
+          <div class="acts">
+            <button title="新建终端"><svg><use href="#i-plus"/></svg></button>
+            <button title="拆分终端"><svg><use href="#i-split"/></svg></button>
+            <button title="更多"><svg><use href="#i-more"/></svg></button>
+          </div>
+        </div>
+        <div class="terminal">
+          <div><span class="dim">Last login: Tue Nov 25 10:42:11 on ttys002</span></div>
+          <div><span class="path">~/learning-notes</span> <span class="cmd">❯ npm run dev</span></div>
+          <div></div>
+          <div><span class="ok">  VITE v6.0.3</span>  <span class="dim">ready in 312 ms</span></div>
+          <div></div>
+          <div>  <span class="ok">➜</span>  Local:   <span class="path">http://localhost:5173/</span></div>
+          <div>  <span class="ok">➜</span>  Network: <span class="dim">use --host to expose</span></div>
+          <div>  <span class="ok">➜</span>  press <span class="warn">h + enter</span> to show help</div>
+          <div></div>
+          <div><span class="path">~/learning-notes</span> <span class="cmd">❯</span> <span class="dim">▍</span></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 状态栏 -->
+  <footer class="status">
+    <div class="item"><svg><use href="#i-branch"/></svg> main*</div>
+    <div class="item"><svg><use href="#i-sync"/></svg></div>
+    <div class="item"><svg><use href="#i-error"/></svg> 0</div>
+    <div class="item"><svg><use href="#i-warn"/></svg> 2</div>
+    <div class="right">
+      <div class="item">行 18，列 24</div>
+      <div class="item">空格: 2</div>
+      <div class="item">UTF-8</div>
+      <div class="item">LF</div>
+      <div class="item">Vue</div>
+      <div class="item bell"><svg><use href="#i-bell"/></svg></div>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

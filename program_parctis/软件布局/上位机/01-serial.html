@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>串口调试助手 · 上位机布局</title>
+<style>
+  :root{
+    --bg:#eef1f6; --card:#ffffff; --line:#dce2ea; --line-soft:#e9edf3;
+    --text:#243044; --muted:#6b7789; --faint:#98a3b3;
+    --blue:#1264e0; --blue-soft:#e8f0fe; --green:#0f9d58; --green-soft:#e6f5ec;
+    --red:#d93025; --red-soft:#fdecea; --amber:#b26a00; --amber-soft:#fff4e0;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Noto Sans Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:12px;color:var(--text);background:#cdd5e0;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block;flex:none}
+  input,select,textarea{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#c2cbd8;border:3px solid transparent;background-clip:padding-box;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#aab6c6;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-corner{background:transparent}
+
+  .win{
+    width:min(1500px,100vw);height:100vh;display:grid;grid-template-rows:36px 29px 50px minmax(0,1fr) 27px;
+    background:var(--bg);overflow:hidden;
+  }
+
+  /* 标题栏 */
+  .titlebar{
+    display:flex;align-items:center;gap:9px;padding:0 0 0 12px;background:#f8fafc;border-bottom:1px solid var(--line);user-select:none;
+  }
+  .app-ico{
+    width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,#2e7df1,#0d4bb8);
+    display:grid;place-items:center;color:#fff;box-shadow:0 1px 2px rgba(13,75,184,.35);
+  }
+  .app-ico svg{width:13px;height:13px}
+  .titlebar b{font-size:12px;font-weight:600;color:#1d2a3e}
+  .titlebar .ver{font-size:10px;color:var(--faint);margin-left:-4px}
+  .titlebar .doc{margin-left:auto;font-size:11px;color:var(--muted)}
+  .wctl{display:flex;height:100%;margin-left:10px}
+  .wctl button{width:44px;height:100%;display:grid;place-items:center;color:#6b7789}
+  .wctl button:hover{background:#e8edf4;color:#243044}
+  .wctl button.close:hover{background:#e5484d;color:#fff}
+  .wctl svg{width:11px;height:11px}
+
+  /* 菜单栏 */
+  .menubar{
+    display:flex;align-items:center;gap:1px;padding:0 8px;background:#f8fafc;border-bottom:1px solid var(--line);color:#3c4a5e;
+  }
+  .menubar span{padding:4px 9px;border-radius:4px;font-size:11.5px;cursor:default}
+  .menubar span:hover{background:#e9eef6}
+  .menubar .hint{margin-left:auto;color:var(--faint);font-size:10px;display:flex;align-items:center;gap:5px}
+  .menubar .hint svg{width:11px;height:11px}
+
+  /* 连接工具条 */
+  .toolbar{
+    display:flex;align-items:center;gap:10px;padding:0 12px;background:#fff;border-bottom:1px solid var(--line);
+    box-shadow:0 1px 2px rgba(30,45,70,.04);z-index:2;
+  }
+  .field{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  .field .lab{white-space:nowrap}
+  .sel{
+    position:relative;display:inline-flex;align-items:center;
+  }
+  .sel select{
+    appearance:none;-webkit-appearance:none;height:28px;border:1px solid #ccd5e2;border-radius:5px;background:#fff;
+    padding:0 24px 0 8px;font-size:11.5px;color:var(--text);outline:0;cursor:pointer;min-width:86px;
+  }
+  .sel select:focus{border-color:#7aa7ee;box-shadow:0 0 0 2px rgba(18,100,224,.12)}
+  .sel svg{position:absolute;right:6px;width:10px;height:10px;color:#8492a6;pointer-events:none}
+  .sel.small select{width:70px;min-width:0}
+  .divider{width:1px;height:24px;background:var(--line);margin:0 2px}
+  .btn{
+    height:28px;padding:0 11px;border-radius:5px;border:1px solid #ccd5e2;background:#fff;font-size:11.5px;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .btn:hover{background:#f5f8fc;border-color:#b9c5d6}
+  .btn svg{width:13px;height:13px}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(15,157,88,.25)}
+  .btn.primary:hover{background:#0c8a4c}
+  .btn.primary.off{background:var(--red);border-color:var(--red);box-shadow:0 1px 2px rgba(217,48,37,.25)}
+  .btn.primary.off:hover{background:#c02a20}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+  .btn.ghost:hover{background:#eef3fa;color:var(--text)}
+  .toolbar .right{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+  /* 主体 */
+  .main{
+    display:grid;grid-template-columns:264px minmax(0,1fr) 286px;gap:9px;padding:9px;min-height:0;overflow:hidden;
+  }
+  .col{display:flex;flex-direction:column;gap:9px;min-height:0}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:7px;box-shadow:0 1px 2px rgba(30,45,70,.04);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .card-h{
+    display:flex;align-items:center;gap:6px;height:30px;flex:none;padding:0 10px;border-bottom:1px solid var(--line-soft);
+    font-size:10.5px;font-weight:700;letter-spacing:.03em;color:#44536a;
+  }
+  .card-h svg{width:12px;height:12px;color:#7b8aa0}
+  .card-h .tail{margin-left:auto;font-weight:400;letter-spacing:0;color:var(--faint);font-size:9.5px}
+  .card-b{padding:9px 10px;min-height:0}
+
+  /* 串口参数 */
+  .form{display:flex;flex-direction:column;gap:7px}
+  .row{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;font-size:11px;color:#52617a}
+  .row .ctl{min-width:0;display:flex;align-items:center;gap:6px}
+  .row .sel{flex:1}
+  .row .sel select{width:100%;height:26px;font-size:11px}
+  .num{
+    width:100%;height:26px;border:1px solid #ccd5e2;border-radius:5px;padding:0 7px;font-size:11px;outline:0;background:#fff;
+  }
+  .num:focus{border-color:#7aa7ee;box-shadow:0 0 0 2px rgba(18,100,224,.12)}
+  .row .unit{color:var(--faint);font-size:10px;width:22px;flex:none}
+  .switch-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0;font-size:11px;color:#52617a}
+  .tag-btn{
+    height:22px;padding:0 8px;border-radius:4px;border:1px solid #d3dbe6;background:#f8fafc;font-size:10px;color:#5c6b82;
+  }
+  .tag-btn.on{background:var(--blue-soft);border-color:#b9cef3;color:var(--blue);font-weight:600}
+  .tag-btn:hover{background:#eef3fa}
+
+  .signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+  .sig{
+    border:1px solid var(--line);border-radius:5px;padding:6px 8px;display:flex;align-items:center;justify-content:space-between;
+    font-size:10px;color:var(--muted);background:#fbfcfe;
+  }
+  .sig b{font-family:var(--mono);font-size:10px;color:#3c4a5e;font-weight:600}
+  .sig .led{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(15,157,88,.1)}
+  .sig .led.gray{background:#c3ccd9;box-shadow:none}
+
+  .check{display:flex;align-items:center;gap:6px;font-size:11px;color:#52617a;cursor:default;user-select:none}
+  .check i{
+    width:14px;height:14px;border:1px solid #c3cddb;border-radius:3px;background:#fff;display:grid;place-items:center;color:transparent;
+  }
+  .check.on i{background:var(--blue);border-color:var(--blue);color:#fff}
+  .check i svg{width:9px;height:9px}
+  .check-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 6px}
+
+  /* 接收区 */
+  .recv{flex:1;min-height:0}
+  .recv .card-h{height:34px;padding:0 6px 0 10px}
+  .tabs{display:flex;height:100%;gap:2px}
+  .tabs button{
+    height:100%;padding:0 11px;font-size:11px;font-weight:600;color:#7b8aa0;position:relative;
+  }
+  .tabs button.on{color:var(--blue)}
+  .tabs button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;background:var(--blue);border-radius:2px 2px 0 0}
+  .recv .card-h .tools{margin-left:auto;display:flex;gap:1px}
+  .ibtn{width:24px;height:24px;border-radius:4px;display:grid;place-items:center;color:#7b8aa0}
+  .ibtn:hover{background:#eef3fa;color:var(--text)}
+  .ibtn.on{background:var(--blue-soft);color:var(--blue)}
+  .ibtn svg{width:13px;height:13px}
+  .logbar{
+    display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 10px;border-bottom:1px solid var(--line-soft);
+    background:#fbfcfe;font-size:10px;color:var(--faint);
+  }
+  .logbar .seg{display:flex;gap:2px;background:#edf1f7;border-radius:4px;padding:2px}
+  .logbar .seg button{height:18px;padding:0 8px;border-radius:3px;font-size:9.5px;color:#7b8aa0}
+  .logbar .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(30,45,70,.12)}
+  .logbar .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .logbar b{color:#52617a;font-weight:600}
+
+  .log{
+    flex:1;overflow:auto;min-height:0;background:#fcfdff;
+    font-family:var(--mono);font-size:10.5px;line-height:1.85;
+  }
+  .log-head{
+    display:grid;grid-template-columns:96px 40px minmax(0,1fr) 120px;gap:8px;position:sticky;top:0;z-index:2;
+    background:#f3f6fa;border-bottom:1px solid var(--line-soft);padding:4px 10px;font-size:9px;color:#8b97a9;letter-spacing:.04em;
+  }
+  .log-line{
+    display:grid;grid-template-columns:96px 40px minmax(0,1fr) 120px;gap:8px;padding:0 10px;border-bottom:1px solid #f4f7fb;
+  }
+  .log-line:hover{background:#f5f9ff}
+  .log-line .t{color:#98a3b3}
+  .log-line .dir{font-weight:700;font-size:9px}
+  .log-line.tx .dir{color:var(--blue)}
+  .log-line.rx .dir{color:var(--green)}
+  .log-line.sys .dir,.log-line.sys .data{color:#8b97a9;font-style:italic}
+  .log-line.err{background:#fff8f7}
+  .log-line.err .dir{color:var(--red)}
+  .log-line.err .data{color:#a3372e}
+  .log-line .data{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#33415a;letter-spacing:.015em}
+  .log-line .ascii{color:#98a3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px}
+  .log-line.tx .data{color:#144a9e}
+  .log-line.rx .data{color:#0b6b47}
+  .log-line.rx .ascii{color:#6d9c88}
+  .log-line.err .ascii{color:#c98a84}
+
+  /* 发送区 */
+  .send{flex:none}
+  .send .card-h{height:30px}
+  .send .card-b{padding:8px 10px 9px}
+  .sendbox{display:flex;gap:8px}
+  .sendbox textarea{
+    flex:1;height:58px;resize:none;border:1px solid #ccd5e2;border-radius:5px;padding:7px 8px;outline:0;
+    font-family:var(--mono);font-size:11px;line-height:1.55;color:#243044;background:#fff;
+  }
+  .sendbox textarea:focus{border-color:#7aa7ee;box-shadow:0 0 0 2px rgba(18,100,224,.12)}
+  .send-actions{display:flex;flex-direction:column;gap:5px;width:86px;flex:none}
+  .send-actions .btn{justify-content:center;height:28px}
+  .send-actions .btn.primary{background:var(--blue);border-color:var(--blue);box-shadow:0 1px 2px rgba(18,100,224,.25)}
+  .send-actions .btn.primary:hover{background:#0d55c4}
+  .sendopts{display:flex;align-items:center;gap:12px;margin-top:7px;font-size:10px;color:var(--faint)}
+  .sendopts .right{margin-left:auto;font-family:var(--mono);font-size:9.5px}
+  .quick{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .chip{
+    height:22px;padding:0 8px;border-radius:11px;border:1px solid #d8e0ea;background:#f8fafc;font-size:10px;color:#52617a;
+    display:inline-flex;align-items:center;gap:4px;
+  }
+  .chip:hover{background:var(--blue-soft);border-color:#bcd0f0;color:var(--blue)}
+  .chip svg{width:9px;height:9px}
+
+  /* 右栏 */
+  .status-card .card-b{padding:10px}
+  .conn{display:flex;align-items:center;gap:9px}
+  .conn .dot{
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;
+    background:var(--green-soft);color:var(--green);
+  }
+  .conn .dot svg{width:15px;height:15px}
+  .conn .txt b{display:block;font-size:12px;color:#1d2a3e}
+  .conn .txt span{font-size:10px;color:var(--faint);font-family:var(--mono)}
+  .conn .pill{
+    margin-left:auto;font-size:9.5px;padding:2px 7px;border-radius:9px;background:var(--green-soft);color:#0c7a45;font-weight:600;
+    display:flex;align-items:center;gap:4px;
+  }
+  .conn .pill i{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .status-card.off .conn .dot{background:var(--red-soft);color:var(--red)}
+  .status-card.off .conn .pill{background:var(--red-soft);color:#a3372e}
+  .status-card.off .conn .pill i{background:var(--red);animation:none}
+  .mini-kv{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:10px;color:var(--faint)}
+  .mini-kv b{font-family:var(--mono);font-weight:600;color:#52617a;font-size:10px}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .stat{
+    border:1px solid var(--line-soft);background:#fbfcfe;border-radius:5px;padding:7px 8px;
+  }
+  .stat span{font-size:9px;color:var(--faint);display:block}
+  .stat b{font-family:var(--mono);font-size:14px;font-weight:600;color:#243044;letter-spacing:-.02em}
+  .stat b em{font-style:normal;font-size:8.5px;color:var(--faint);margin-left:2px;font-weight:400}
+  .stat.rx b{color:#0b7a4e}
+  .stat.tx b{color:#1656b8}
+  .buf{margin-top:9px}
+  .buf .lbl{display:flex;justify-content:space-between;font-size:9px;color:var(--faint);margin-bottom:4px}
+  .buf .bar{height:5px;border-radius:3px;background:#edf1f7;overflow:hidden}
+  .buf .bar i{display:block;height:100%;width:37%;border-radius:3px;background:linear-gradient(90deg,#4f8df5,#1264e0)}
+
+  .cmd{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line-soft);cursor:pointer;border-radius:4px}
+  .cmd:last-child{border-bottom:0}
+  .cmd:hover{background:#f5f9ff}
+  .cmd .ico{width:22px;height:22px;border-radius:4px;background:#eef3fa;color:#5d7ba6;display:grid;place-items:center;flex:none}
+  .cmd .ico svg{width:11px;height:11px}
+  .cmd .txt{min-width:0}
+  .cmd .txt b{display:block;font-size:10.5px;font-weight:600;color:#33415a}
+  .cmd .txt span{display:block;font-family:var(--mono);font-size:8.5px;color:var(--faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmd .go{margin-left:auto;color:#b6c2d2}
+  .cmd .go svg{width:11px;height:11px}
+
+  .dev-info{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:10px;color:var(--faint)}
+  .dev-info b{font-weight:600;color:#52617a;font-family:var(--mono);font-size:9.5px}
+
+  /* 状态栏 */
+  .statusbar{
+    display:flex;align-items:center;gap:0;padding:0;background:#f6f9fc;border-top:1px solid var(--line);font-size:10px;color:#6b7789;
+    user-select:none;
+  }
+  .statusbar .seg{display:flex;align-items:center;gap:6px;padding:0 12px;height:100%;border-right:1px solid var(--line-soft);white-space:nowrap}
+  .statusbar .seg b{font-weight:600;color:#3c4a5e}
+  .statusbar .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+  .statusbar .right{margin-left:auto;display:flex;border-left:1px solid var(--line-soft)}
+  .statusbar .right .seg{border-right:0;border-left:1px solid var(--line-soft);font-family:var(--mono);font-size:9.5px}
+
+  .toast{
+    position:fixed;left:50%;bottom:46px;transform:translate(-50%,12px);background:rgba(23,34,52,.94);color:#fff;
+    font-size:11px;padding:7px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:.22s;z-index:50;
+    box-shadow:0 8px 24px rgba(15,25,45,.25);display:flex;align-items:center;gap:7px;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast svg{width:12px;height:12px;color:#6ee7a8}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="m9 3 6 6M7 7l10 10M4.5 16.5l3 3M14 6l4-4 4 4-4 4M6 14l-4 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 3v6h7V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m3.5 11 17-7-7 17-3-7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m10.5 14 4.5-4.5" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a9 9 0 1 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m12 13 4-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="14" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-thermo" viewBox="0 0 24 24"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.5 6.5a8 8 0 1 0 11 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.5 10a8 8 0 1 1 .5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 4v6M5 14v6M12 4v10M12 18v2M19 4v2M19 10v10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="5" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="16" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="19" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-unicode" viewBox="0 0 24 24"><path d="M4 5h16M8 5v9a4 4 0 0 0 8 0V5M17 19l3-3M17 19l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <header class="titlebar">
+    <div class="app-ico"><svg><use href="#i-plug"/></svg></div>
+    <b>通用串口调试助手</b><span class="ver">v3.2.1</span>
+    <span class="doc">COM3 · 115200 8-N-1</span>
+    <div class="wctl">
+      <button aria-label="最小化"><svg><use href="#i-min"/></svg></button>
+      <button aria-label="最大化"><svg><use href="#i-max"/></svg></button>
+      <button class="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button>
+    </div>
+  </header>
+
+  <nav class="menubar">
+    <span>文件</span><span>编辑</span><span>视图</span><span>工具</span><span>协议</span><span>帮助</span>
+    <div class="hint"><svg><use href="#i-info"/></svg>Modbus RTU 从站地址 0x01 · 超时 500 ms</div>
+  </nav>
+
+  <div class="toolbar">
+    <div class="field"><span class="lab">串口</span>
+      <span class="sel"><select id="portSel"><option>COM3</option><option>COM4</option><option>COM7</option><option>COM12</option></select><svg><use href="#i-chev"/></svg></span>
+    </div>
+    <div class="field"><span class="lab">波特率</span>
+      <span class="sel small"><select id="baudSel"><option>115200</option><option>9600</option><option>57600</option><option>230400</option><option>921600</option></select><svg><use href="#i-chev"/></svg></span>
+    </div>
+    <div class="field"><span class="lab">数据位</span>
+      <span class="sel small" style="width:48px"><select><option>8</option><option>7</option></select><svg><use href="#i-chev"/></svg></span>
+    </div>
+    <div class="field"><span class="lab">校验</span>
+      <span class="sel small" style="width:56px"><select><option>无</option><option>奇</option><option>偶</option></select><svg><use href="#i-chev"/></svg></span>
+    </div>
+    <button class="btn primary" id="connBtn"><svg><use href="#i-power"/></svg><span id="connLabel">打开串口</span></button>
+    <button class="btn" id="refreshBtn"><svg><use href="#i-refresh"/></svg>刷新</button>
+    <div class="divider"></div>
+    <div class="field" style="gap:8px">
+      <span class="lab">从站地址</span>
+      <input class="num" style="width:46px;height:26px" value="01">
+      <span class="lab">响应超时</span>
+      <input class="num" style="width:56px;height:26px" value="500"><span style="font-size:10px;color:#98a3b3">ms</span>
+    </div>
+    <div class="right">
+      <button class="btn"><svg><use href="#i-save"/></svg>保存日志</button>
+      <button class="btn"><svg><use href="#i-file"/></svg>协议模板</button>
+      <button class="btn ghost" id="clearTop"><svg><use href="#i-trash"/></svg>清空</button>
+    </div>
+  </div>
+
+  <main class="main">
+    <!-- 左栏 -->
+    <div class="col">
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-sliders"/></svg>串口参数<span class="tail">配置</span></div>
+        <div class="card-b form">
+          <div class="row"><span>端口</span><div class="ctl"><span class="sel"><select><option>COM3 (USB-SERIAL CH340)</option><option>COM4</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div class="row"><span>波特率</span><div class="ctl"><span class="sel"><select><option>115200 bps</option><option>9600 bps</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div class="row"><span>数据位</span><div class="ctl"><span class="sel"><select><option>8</option><option>7</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div class="row"><span>停止位</span><div class="ctl"><span class="sel"><select><option>1</option><option>2</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div class="row"><span>校验位</span><div class="ctl"><span class="sel"><select><option>无 (None)</option><option>偶校验</option><option>奇校验</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div class="row"><span>流控</span><div class="ctl"><span class="sel"><select><option>无</option><option>RTS/CTS</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div class="signal-grid">
+            <div class="sig"><span>DTR</span><b>高</b><i class="led"></i></div>
+            <div class="sig"><span>RTS</span><b>高</b><i class="led"></i></div>
+            <div class="sig"><span>CTS</span><b>低</b><i class="led gray"></i></div>
+            <div class="sig"><span>DSR</span><b>低</b><i class="led gray"></i></div>
+          </div>
+          <div class="switch-row"><span>接收失败自动重试</span><button class="tag-btn on">启用</button></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-down"/></svg>接收设置</div>
+        <div class="card-b">
+          <div class="check-grid">
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>HEX 显示</label>
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>显示时间戳</label>
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>自动滚动</label>
+            <label class="check" data-check><i><svg><use href="#i-check"/></svg></i>显示 ASCII</label>
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>自动换行</label>
+            <label class="check" data-check><i><svg><use href="#i-check"/></svg></i>保存到文件</label>
+          </div>
+          <div class="switch-row" style="margin-top:8px"><span>接收缓冲区</span><b style="font-family:var(--mono);font-size:10px;color:#52617a">4096 B</b></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-save"/></svg>配置方案<span class="tail">自动加载</span></div>
+        <div class="card-b" style="padding:7px 10px">
+          <div class="row" style="grid-template-columns:46px 1fr"><span>当前</span><div class="ctl"><span class="sel"><select><option>通用 Modbus 轮询</option><option>DTU 调试方案</option><option>自定义</option></select><svg><use href="#i-chev"/></svg></span></div></div>
+          <div style="display:flex;gap:6px;margin-top:7px">
+            <button class="btn" style="flex:1;justify-content:center;height:25px;font-size:10px">保存方案</button>
+            <button class="btn" style="flex:1;justify-content:center;height:25px;font-size:10px">导入…</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-clock"/></svg>定时发送</div>
+        <div class="card-b">
+          <div class="switch-row"><span>循环发送当前指令</span><button class="tag-btn" id="timerBtn">停止</button></div>
+          <div class="row" style="margin-top:7px"><span>间隔</span><div class="ctl"><input class="num" value="1000"><span class="unit">ms</span></div></div>
+          <div class="switch-row"><span>收到应答后再发</span><button class="tag-btn on">是</button></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 中间 -->
+    <div class="col">
+      <section class="card recv">
+        <div class="card-h">
+          <div class="tabs"><button class="on">接收数据</button><button>收发记录</button><button>解析视图</button></div>
+          <div class="tools">
+            <button class="ibtn on" title="HEX 显示"><svg><use href="#i-unicode"/></svg></button>
+            <button class="ibtn on" title="时间戳"><svg><use href="#i-clock"/></svg></button>
+            <button class="ibtn" title="暂停" id="pauseBtn"><svg><use href="#i-pause"/></svg></button>
+            <button class="ibtn" title="清空" id="clearLog"><svg><use href="#i-trash"/></svg></button>
+            <button class="ibtn" title="保存"><svg><use href="#i-save"/></svg></button>
+          </div>
+        </div>
+        <div class="logbar">
+          <span class="seg"><button class="on">HEX</button><button>ASCII</button><button>混合</button></span>
+          <span>显示：全部</span>
+          <span style="color:#c3ccd9">|</span>
+          <span>过滤：<b style="font-family:var(--mono)">01 03</b></span>
+          <div class="right"><span>接收 <b id="rlogCount">28</b> 帧</span><span>丢弃 <b>1</b> 帧</span><span>自动滚动 <b style="color:#0f9d58">开启</b></span></div>
+        </div>
+        <div class="log" id="log">
+          <div class="log-head"><span>时间</span><span>方向</span><span>数据 (HEX)</span><span>ASCII</span></div>
+        </div>
+      </section>
+
+      <section class="card send">
+        <div class="card-h"><svg><use href="#i-send"/></svg>发送数据<span class="tail">HEX · 字节数 8 / 256</span></div>
+        <div class="card-b">
+          <div class="sendbox">
+            <textarea id="sendText">01 03 00 00 00 02 C4 0B</textarea>
+            <div class="send-actions">
+              <button class="btn primary" id="sendBtn"><svg><use href="#i-send"/></svg>发送</button>
+              <button class="btn" id="clearSend">清空</button>
+            </div>
+          </div>
+          <div class="sendopts">
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>HEX 发送</label>
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>追加 \r\n</label>
+            <label class="check" data-check><i><svg><use href="#i-check"/></svg></i>校验 CRC16</label>
+            <div class="right" id="selInfo">选中 0 字节 · 缓冲区 8 字节</div>
+          </div>
+          <div class="quick">
+            <button class="chip" data-cmd="01 03 00 00 00 02 C4 0B"><svg><use href="#i-thermo"/></svg>读取温度</button>
+            <button class="chip" data-cmd="01 03 00 01 00 01 84 0A"><svg><use href="#i-gauge"/></svg>读取压力</button>
+            <button class="chip" data-cmd="01 03 00 02 00 04 24 09"><svg><use href="#i-chip"/></svg>设备状态</button>
+            <button class="chip" data-cmd="01 06 00 10 00 01 48 0E"><svg><use href="#i-sliders"/></svg>设置阈值</button>
+            <button class="chip" data-cmd="01 10 00 20 00 02 04 00 64 00 C8 B7 8D"><svg><use href="#i-reset"/></svg>写入参数</button>
+            <button class="chip" data-cmd="01 06 00 00 00 01 48 0A"><svg><use href="#i-power"/></svg>软复位</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右栏 -->
+    <div class="col">
+      <section class="card status-card" id="statusCard">
+        <div class="card-h"><svg><use href="#i-plug"/></svg>连接状态</div>
+        <div class="card-b">
+          <div class="conn">
+            <div class="dot"><svg><use href="#i-plug"/></svg></div>
+            <div class="txt"><b>COM3 已连接</b><span>USB-SERIAL CH340 · 115200 8N1</span></div>
+            <span class="pill"><i></i>在线</span>
+          </div>
+          <div class="mini-kv">
+            <span>连接时长</span><b>00:06:42</b>
+            <span>平均响应</span><b>18 ms</b>
+            <span>最后接收</span><b id="lastRx">12:41:59.382</b>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-gauge"/></svg>数据统计</div>
+        <div class="card-b">
+          <div class="stats">
+            <div class="stat rx"><span>接收字节</span><b id="rxBytes">12,480<em>B</em></b></div>
+            <div class="stat tx"><span>发送字节</span><b id="txBytes">96<em>B</em></b></div>
+            <div class="stat"><span>接收帧</span><b id="rxFrames">28</b></div>
+            <div class="stat"><span>错误帧</span><b style="color:#0f9d58" id="errFrames">0</b></div>
+          </div>
+          <div class="buf">
+            <div class="lbl"><span>接收缓冲区</span><span id="bufText">1.5 KB / 4 KB</span></div>
+            <div class="bar"><i id="bufBar"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-file"/></svg>常用指令<span class="tail">Modbus RTU</span></div>
+        <div class="card-b" style="padding:5px 8px">
+          <div class="cmd" data-cmd="01 03 00 00 00 02 C4 0B">
+            <div class="ico"><svg><use href="#i-thermo"/></svg></div>
+            <div class="txt"><b>读取温度寄存器</b><span>FC03 · 0x0000 · 2 regs</span></div>
+            <span class="go"><svg><use href="#i-arrow"/></svg></span>
+          </div>
+          <div class="cmd" data-cmd="01 03 00 01 00 01 84 0A">
+            <div class="ico"><svg><use href="#i-gauge"/></svg></div>
+            <div class="txt"><b>读取压力寄存器</b><span>FC03 · 0x0001 · 1 reg</span></div>
+            <span class="go"><svg><use href="#i-arrow"/></svg></span>
+          </div>
+          <div class="cmd" data-cmd="01 03 00 02 00 04 24 09">
+            <div class="ico"><svg><use href="#i-chip"/></svg></div>
+            <div class="txt"><b>读取设备状态</b><span>FC03 · 0x0002 · 4 regs</span></div>
+            <span class="go"><svg><use href="#i-arrow"/></svg></span>
+          </div>
+          <div class="cmd" data-cmd="01 03 00 FF 00 01 B4 05">
+            <div class="ico"><svg><use href="#i-info"/></svg></div>
+            <div class="txt"><b>读取固件版本</b><span>FC03 · 0x00FF · 1 reg</span></div>
+            <span class="go"><svg><use href="#i-arrow"/></svg></span>
+          </div>
+          <div class="cmd" data-cmd="01 06 00 00 00 01 48 0A">
+            <div class="ico"><svg><use href="#i-power"/></svg></div>
+            <div class="txt"><b>软复位设备</b><span>FC06 · 0x0000 · 1</span></div>
+            <span class="go"><svg><use href="#i-arrow"/></svg></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-chip"/></svg>设备信息</div>
+        <div class="card-b dev-info">
+          <span>型号</span><b>DTU-2000</b>
+          <span>固件版本</span><b>v2.4.1 (build 1027)</b>
+          <span>序列号</span><b>SN20261125A</b>
+          <span>协议</span><b>Modbus RTU</b>
+          <span>运行时间</span><b>6d 04:12:38</b>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div class="seg"><i class="dot" id="sbDot"></i><b id="sbState">COM3 已连接</b></div>
+    <div class="seg">115200 · 8-N-1</div>
+    <div class="seg">RX <b id="sbRx">12,480 B</b></div>
+    <div class="seg">TX <b id="sbTx">96 B</b></div>
+    <div class="seg">错误 <b>0</b></div>
+    <div class="right">
+      <div class="seg" id="clock">12:41:59</div>
+      <div class="seg">串口驱动 CH341 v3.9</div>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><svg><use href="#i-check"/></svg><span id="toastText">ok</span></div>
+
+<script>
+const logEl = document.getElementById('log');
+const sendText = document.getElementById('sendText');
+const clockEl = document.getElementById('clock');
+let connected = true;
+let rxBytes = 12480, txBytes = 96, rxFrames = 28, errFrames = 0;
+let logCount = 28;
+
+/* 时钟 */
+function now(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return {t:`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`, hm:`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
+}
+setInterval(()=>{ clockEl.textContent = now().hm; }, 1000);
+
+function toast(text){
+  const t = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+function addLine(dir, data, ascii, kind){
+  const n = now();
+  const row = document.createElement('div');
+  row.className = 'log-line ' + (kind || (dir === 'TX' ? 'tx' : dir === 'RX' ? 'rx' : 'sys'));
+  row.innerHTML = `<span class="t">${n.t}</span><span class="dir">${dir}</span><span class="data">${data}</span><span class="ascii">${ascii || ''}</span>`;
+  logEl.appendChild(row);
+  logEl.scrollTop = logEl.scrollHeight;
+  if(dir === 'RX'){ rxFrames++; logCount++; document.getElementById('rxFrames').textContent = rxFrames.toLocaleString(); document.getElementById('rlogCount').textContent = logCount; document.getElementById('lastRx').textContent = n.t; }
+}
+
+/* 初始日志 */
+[
+  ['系统','串口 COM3 已打开 (115200, 8, N, 1)','','sys'],
+  ['TX','01 03 00 00 00 02 C4 0B','......','tx'],
+  ['RX','01 03 04 41 F0 00 00 3B E8','...A....','rx'],
+  ['解析','寄存器[0] = 30.0 ℃   寄存器[1] = 0.00 bar','','sys'],
+  ['TX','01 03 00 01 00 01 84 0A','......','tx'],
+  ['RX','01 03 02 00 64 B9 AF','....d..','rx'],
+  ['解析','寄存器[1] = 100 → 压力 1.00 bar (量程 0–2.5 bar)','','sys'],
+  ['TX','01 03 00 02 00 04 24 09','.......','tx'],
+  ['RX','01 03 08 00 01 00 02 00 03 00 04 D5 C1','..............','rx'],
+  ['解析','设备状态 = 运行中 · 模式 = 自动 · 报警 = 0x0000','','sys'],
+  ['TX','01 06 00 10 00 01 48 0E','......','tx'],
+  ['RX','01 06 00 10 00 01 48 0E','......','rx'],
+  ['解析','阈值寄存器[16] ← 1  (高温报警 45.0 ℃)','','sys'],
+  ['TX','01 10 00 20 00 02 04 00 64 00 C8 B7 8D','.......d..','tx'],
+  ['RX','01 10 00 20 00 02 4D C0','......M.','rx'],
+  ['解析','参数写入成功：采样周期 100 ms，滤波系数 200','','sys'],
+  ['RX','01 03 04 41 F4 00 00 7B 4A','...A...{J','rx'],
+  ['解析','寄存器[0] = 30.5 ℃   寄存器[1] = 0.00 bar','','sys'],
+  ['错误','帧校验失败 (CRC16)，已丢弃 1 帧','','err']
+].forEach(l => addLine(l[0], l[1], l[2], l[3]));
+logCount = 28; rxFrames = 28;
+document.getElementById('rlogCount').textContent = logCount;
+document.getElementById('rxFrames').textContent = rxFrames;
+
+/* 复选框 */
+document.querySelectorAll('[data-check]').forEach(el=>{
+  el.addEventListener('click', e => { e.preventDefault(); el.classList.toggle('on'); });
+});
+
+/* 连接开关 */
+const connBtn = document.getElementById('connBtn');
+const statusCard = document.getElementById('statusCard');
+connBtn.addEventListener('click', ()=>{
+  connected = !connected;
+  const label = document.getElementById('connLabel');
+  if(connected){
+    connBtn.classList.remove('off'); label.textContent = '关闭串口';
+    statusCard.classList.remove('off');
+    document.getElementById('sbState').textContent = 'COM3 已连接';
+    document.getElementById('sbDot').style.background = '#0f9d58';
+    statusCard.querySelector('.conn .txt b').textContent = 'COM3 已连接';
+    statusCard.querySelector('.pill').innerHTML = '<i></i>在线';
+    addLine('系统','串口 COM3 已打开 (115200, 8, N, 1)','','sys');
+    toast('串口 COM3 已打开');
+  }else{
+    connBtn.classList.add('off'); label.textContent = '打开串口';
+    statusCard.classList.add('off');
+    document.getElementById('sbState').textContent = 'COM3 已关闭';
+    document.getElementById('sbDot').style.background = '#d93025';
+    statusCard.querySelector('.conn .txt b').textContent = 'COM3 未连接';
+    statusCard.querySelector('.pill').innerHTML = '<i></i>离线';
+    addLine('系统','串口 COM3 已关闭','','sys');
+    toast('串口已关闭');
+  }
+});
+
+/* 发送 */
+function updateStats(){
+  document.getElementById('rxBytes').innerHTML = rxBytes.toLocaleString() + '<em>B</em>';
+  document.getElementById('txBytes').innerHTML = txBytes.toLocaleString() + '<em>B</em>';
+  document.getElementById('sbRx').textContent = rxBytes.toLocaleString() + ' B';
+  document.getElementById('sbTx').textContent = txBytes.toLocaleString() + ' B';
+  const pct = Math.min(96, 36 + (rxBytes % 2000) / 55);
+  document.getElementById('bufBar').style.width = pct + '%';
+  document.getElementById('bufText').textContent = (pct * 4 / 100).toFixed(1) + ' KB / 4 KB';
+}
+
+function send(){
+  const text = sendText.value.trim();
+  if(!text){ sendText.focus(); return; }
+  const bytes = text.split(/\s+/).filter(Boolean);
+  const ascii = bytes.slice(0,6).map(b => {
+    const c = parseInt(b,16);
+    return c >= 32 && c < 127 ? String.fromCharCode(c) : '.';
+  }).join('');
+  addLine('TX', bytes.join(' '), ascii + '..');
+  txBytes += bytes.length; updateStats();
+
+  setTimeout(()=>{
+    const temp = (28 + Math.random()*3).toFixed(1);
+    const tempHex = (Math.round(temp*10)).toString(16).toUpperCase().padStart(4,'0');
+    addLine('RX', '01 03 04 ' + tempHex.match(/../g).join(' ') + ' 00 00 3B E8', '....' + temp + '..');
+    addLine('解析', '寄存器[0] = ' + temp + ' ℃   寄存器[1] = 0.00 bar', '', 'sys');
+    rxBytes += 9; updateStats();
+    docLogCount();
+  }, 230);
+}
+function docLogCount(){
+  document.getElementById('rlogCount').textContent = rxFrames;
+}
+document.getElementById('sendBtn').addEventListener('click', send);
+sendText.addEventListener('keydown', e=>{
+  if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); send(); }
+});
+
+/* 快捷指令 */
+document.querySelectorAll('[data-cmd]').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    sendText.value = el.dataset.cmd;
+    send();
+  });
+});
+
+/* 清空 */
+function clearLog(){ logEl.querySelectorAll('.log-line').forEach(n=>n.remove()); }
+document.getElementById('clearLog').addEventListener('click', clearLog);
+document.getElementById('clearTop').addEventListener('click', ()=>{ clearLog(); toast('接收区已清空'); });
+document.getElementById('clearSend').addEventListener('click', ()=>{ sendText.value=''; sendText.focus(); });
+
+/* 暂停 / 刷新 / 保存 / 定时 */
+const pauseBtn = document.getElementById('pauseBtn');
+pauseBtn.addEventListener('click', ()=>{
+  pauseBtn.classList.toggle('on');
+  const on = pauseBtn.classList.contains('on');
+  pauseBtn.title = on ? '继续' : '暂停';
+  toast(on ? '接收已暂停' : '接收已恢复');
+});
+document.getElementById('refreshBtn').addEventListener('click', ()=>{
+  toast('串口列表已刷新 · 发现 4 个端口');
+});
+document.querySelectorAll('.btn').forEach(b=>{
+  if(b.textContent.includes('保存日志')) b.addEventListener('click', ()=>toast('已导出 serial_2026-11-25.log'));
+});
+document.getElementById('timerBtn').addEventListener('click', e=>{
+  const b = e.currentTarget;
+  const stop = b.textContent.trim() === '停止';
+  b.textContent = stop ? '启动' : '停止';
+  b.classList.toggle('on', !stop);
+  toast(stop ? '定时发送已停止' : '定时发送已启动 · 1000 ms');
+});
+
+/* 初始连接状态与界面同步 */
+connBtn.classList.add('off');
+document.getElementById('connLabel').textContent = '关闭串口';
+updateStats();
+</script>
+</body>
+</html>

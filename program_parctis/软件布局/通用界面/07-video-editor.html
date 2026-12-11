@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视频剪辑软件布局</title>
+<style>
+  :root{
+    --bg:#141419; --panel:#1c1c23; --panel-2:#212129; --panel-3:#262630;
+    --line:#2c2c37; --line-soft:#242430;
+    --text:#e7e8ef; --muted:#9497a8; --faint:#6b6e80;
+    --accent:#8b5cf6; --accent-soft:#2a2340;
+    --blue:#4c9aff; --red:#ff4d4f; --green:#2ec27e; --amber:#f0a33a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:12px;color:var(--text);background:#0a0a0d;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block;flex:none}
+  input,select{font:inherit}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#3a3a46;border:3px solid transparent;background-clip:padding-box;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#4a4a58;border:3px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-corner{background:transparent}
+
+  .win{width:min(1500px,100vw);height:100vh;display:grid;grid-template-rows:34px 44px 1fr 24px;overflow:hidden;background:var(--bg)}
+
+  /* 标题栏 */
+  .titlebar{
+    display:flex;align-items:center;gap:14px;padding:0 14px;background:#101014;border-bottom:1px solid #26262f;user-select:none;
+  }
+  .traffic{display:flex;gap:8px}
+  .traffic i{width:12px;height:12px;border-radius:50%}
+  .traffic i:nth-child(1){background:#ff5f57}
+  .traffic i:nth-child(2){background:#febc2e}
+  .traffic i:nth-child(3){background:#28c840}
+  .app-title{display:flex;align-items:center;gap:7px;font-size:12px;color:#8d90a3;margin-left:6px}
+  .app-title svg{width:15px;height:15px;color:var(--accent)}
+  .app-title b{font-weight:600;color:#dfe2ec}
+  .saved{margin-left:auto;font-size:10px;color:#6b6e80;display:flex;align-items:center;gap:5px}
+  .saved i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .wctl{display:flex;gap:2px}
+  .wctl button{width:28px;height:24px;display:grid;place-items:center;border-radius:4px;color:#84869a}
+  .wctl button:hover{background:#23232d;color:#fff}
+  .wctl button.close:hover{background:#e5484d;color:#fff}
+  .wctl svg{width:11px;height:11px}
+
+  /* 顶栏 */
+  .topbar{
+    display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line);
+  }
+  .menus{display:flex;gap:1px;color:#b9bccb;font-size:11.5px}
+  .menus span{padding:3px 7px;border-radius:4px;cursor:default}
+  .menus span:hover{background:#2a2a34}
+  .wsp{margin:0 auto;display:flex;gap:2px;background:#17171d;border:1px solid #2a2a34;border-radius:6px;padding:2px}
+  .wsp button{height:26px;padding:0 11px;border-radius:4px;font-size:11px;color:#8d90a3}
+  .wsp button:hover{color:#e7e8ef}
+  .wsp button.on{background:#2e2e3a;color:#fff;font-weight:600}
+  .top-right{display:flex;align-items:center;gap:6px}
+  .tbtn{width:28px;height:28px;border-radius:5px;display:grid;place-items:center;color:#9a9cae}
+  .tbtn:hover{background:#2a2a34;color:#fff}
+  .tbtn svg{width:14px;height:14px}
+  .export{
+    height:28px;padding:0 13px;border-radius:6px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;
+    display:flex;align-items:center;gap:5px;
+  }
+  .export:hover{background:#7a4de8}
+  .export svg{width:13px;height:13px}
+
+  /* 工作区 */
+  .workspace{display:grid;grid-template-rows:minmax(0,1fr) 300px;min-height:0;overflow:hidden}
+  .upper{display:grid;grid-template-columns:250px minmax(0,1fr) 288px;min-height:0;overflow:hidden}
+
+  .panel-head{
+    display:flex;align-items:center;gap:2px;height:33px;flex:none;padding:0 8px;
+    background:var(--panel);border-bottom:1px solid var(--line);
+  }
+  .panel-head .tab{height:100%;padding:0 10px;font-size:10.5px;letter-spacing:.02em;color:#8d90a3;position:relative;display:flex;align-items:center;gap:5px}
+  .panel-head .tab.on{color:#fff;font-weight:600}
+  .panel-head .tab.on::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;background:var(--accent);border-radius:2px 2px 0 0}
+  .panel-head .tab svg{width:12px;height:12px}
+  .panel-head .acts{margin-left:auto;display:flex;gap:1px;color:#8d90a3}
+  .panel-head .acts button{width:23px;height:23px;display:grid;place-items:center;border-radius:4px}
+  .panel-head .acts button:hover{background:#2a2a34;color:#fff}
+  .panel-head .acts svg{width:12px;height:12px}
+
+  /* 项目面板 */
+  .project{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-right:1px solid var(--line)}
+  .proj-search{display:flex;align-items:center;gap:7px;margin:7px 8px 5px;height:26px;border-radius:5px;background:#17171d;border:1px solid #2a2a34;padding:0 8px;color:#6b6e80;flex:none}
+  .proj-search:focus-within{border-color:#45455a}
+  .proj-search svg{width:12px;height:12px}
+  .proj-search input{flex:1;border:0;outline:0;background:none;font-size:10.5px;color:#e7e8ef}
+  .proj-path{display:flex;align-items:center;gap:5px;padding:0 11px 5px;font-size:9.5px;color:#6b6e80;flex:none}
+  .proj-path svg{width:10px;height:10px}
+  .proj-grid{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:2px 9px 8px;align-content:start}
+  .media{cursor:pointer;border-radius:5px;padding:3px;border:1px solid transparent;min-width:0}
+  .media:hover{background:#23232c}
+  .media.on{background:var(--accent-soft);border-color:#4c3f74}
+  .thumb16{
+    aspect-ratio:16/9;border-radius:4px;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#2c3a57,#1a2130);display:grid;place-items:center;
+  }
+  .thumb16::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.4))}
+  .thumb16 .tlabel{position:absolute;left:5px;bottom:4px;z-index:2;font-size:8px;color:#dfe3ee;letter-spacing:.03em;background:rgba(10,12,18,.55);padding:1px 4px;border-radius:2px}
+  .thumb16 .ttype{position:absolute;right:5px;top:5px;z-index:2;font-size:7.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(0,0,0,.45);padding:1px 4px;border-radius:3px}
+  .thumb16 .ticon{position:relative;z-index:1;width:22px;height:22px;color:rgba(255,255,255,.55)}
+  .m1{background:linear-gradient(150deg,#212c44 0%,#2b3d62 45%,#8d4a5f 100%)}
+  .m2{background:linear-gradient(150deg,#3d2b3b,#6b3c48 55%,#c0795a)}
+  .m3{background:linear-gradient(150deg,#173d3c,#2d6b63 55%,#7fb79a)}
+  .m4{background:linear-gradient(150deg,#2a2140,#5b3f8c 55%,#a67ce0)}
+  .m5{background:linear-gradient(150deg,#33281a,#7a5a2c 55%,#d3a45b)}
+  .m6{background:linear-gradient(150deg,#241a2c,#4a2b52 55%,#8e4b78)}
+  .m7{background:linear-gradient(150deg,#1c2a36,#2e4f69 55%,#5f9ab8)}
+  .m8{background:linear-gradient(150deg,#2b2b33,#44444f 55%,#74747f)}
+  .media b{display:block;font-size:9.5px;font-weight:550;margin-top:3px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9cbd7}
+  .media span{display:block;font-size:8px;color:#6b6e80;margin-top:0;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .proj-foot{display:flex;align-items:center;gap:6px;flex:none;height:26px;padding:0 10px;border-top:1px solid var(--line);font-size:9px;color:#6b6e80}
+  .proj-foot .right{margin-left:auto;display:flex;gap:3px}
+  .proj-foot svg{width:11px;height:11px}
+  .proj-foot button{width:18px;height:18px;display:grid;place-items:center;border-radius:3px;color:#8d90a3}
+  .proj-foot button:hover{background:#2a2a34;color:#fff}
+
+  /* 监视器 */
+  .monitor{display:flex;flex-direction:column;min-width:0;min-height:0;background:#111116;border-right:1px solid var(--line)}
+  .mon-head{
+    height:33px;flex:none;display:flex;align-items:center;gap:9px;padding:0 12px;
+    background:var(--panel);border-bottom:1px solid var(--line);font-size:10.5px;
+  }
+  .mon-head b{font-weight:600;color:#d6d8e2}
+  .mon-head .dim{color:#6b6e80}
+  .mon-head .right{margin-left:auto;display:flex;align-items:center;gap:9px;color:#8d90a3}
+  .mon-head select{
+    background:#17171d;border:1px solid #2c2c37;color:#c9cbd7;border-radius:4px;height:21px;font-size:9.5px;padding:0 4px;outline:0;
+  }
+  .viewer-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 22px;background:radial-gradient(circle at 50% 45%,#17171f,#0d0d11 75%)}
+  .viewer{
+    aspect-ratio:16/9;max-width:100%;max-height:100%;width:min(100%,760px);
+    background:#08080b;border:1px solid #2b2b35;border-radius:2px;position:relative;overflow:hidden;
+    box-shadow:0 12px 40px rgba(0,0,0,.5);
+  }
+  .scene{position:absolute;inset:0;background:linear-gradient(180deg,#171a37 0%,#2b2350 38%,#6a3867 66%,#c96b69 100%)}
+  .scene::before{
+    content:"";position:absolute;left:-6%;right:-6%;bottom:0;height:46%;
+    background:
+      repeating-linear-gradient(90deg,rgba(9,10,18,.92) 0 26px,rgba(12,13,22,.92) 26px 44px,rgba(8,9,16,.94) 44px 74px);
+    clip-path:polygon(0 28%,6% 28%,6% 12%,11% 12%,11% 34%,17% 34%,17% 20%,23% 20%,23% 40%,29% 40%,29% 8%,35% 8%,35% 32%,41% 32%,41% 18%,47% 18%,47% 38%,53% 38%,53% 24%,59% 24%,59% 44%,65% 44%,65% 14%,71% 14%,71% 36%,77% 36%,77% 22%,83% 22%,83% 42%,89% 42%,89% 10%,95% 10%,95% 30%,100% 30%,100% 100%,0 100%);
+  }
+  .scene::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:27%;
+    background:linear-gradient(180deg,rgba(10,10,20,.2),rgba(6,6,12,.92));
+  }
+  .moon{position:absolute;left:19%;top:16%;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#ffe9c7,#f6b56d 62%,#e48a63);box-shadow:0 0 44px rgba(255,180,120,.5);opacity:.92}
+  .scene .caption{position:absolute;left:8%;bottom:27%;z-index:3}
+  .scene .caption .eyebrow{font-size:8px;letter-spacing:.38em;color:rgba(255,240,235,.72);margin-bottom:5px}
+  .scene .caption h2{font-size:30px;letter-spacing:.04em;color:#fff;font-weight:800;text-shadow:0 3px 18px rgba(20,0,20,.45);line-height:1.1}
+  .scene .caption p{font-size:10px;letter-spacing:.2em;color:rgba(255,235,230,.75);margin-top:7px}
+  .safe{position:absolute;inset:6%;border:1px dashed rgba(255,255,255,.2);z-index:4;pointer-events:none}
+  .safe::before,.safe::after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,255,255,.25)}
+  .safe::before{width:10px;height:1px;transform:translate(-50%,-50%)}
+  .safe::after{width:1px;height:10px;transform:translate(-50%,-50%)}
+  .view-badge{position:absolute;right:8px;top:7px;z-index:5;font-size:7.5px;letter-spacing:.1em;color:rgba(255,255,255,.5);background:rgba(0,0,0,.35);padding:2px 5px;border-radius:3px}
+
+  .transport{
+    flex:none;height:44px;display:flex;align-items:center;gap:12px;padding:0 14px;
+    background:var(--panel);border-top:1px solid var(--line);
+  }
+  .tc{font-family:ui-monospace,"JetBrains Mono",Consolas,monospace;font-size:12px;color:var(--blue);letter-spacing:.03em}
+  .tc.dim{color:#7a7d90;font-size:10px}
+  .tbtns{display:flex;align-items:center;gap:2px;margin:0 auto;color:#b9bccb}
+  .tbtns button{width:28px;height:28px;display:grid;place-items:center;border-radius:5px}
+  .tbtns button:hover{background:#2a2a34;color:#fff}
+  .tbtns button.play{width:32px;height:32px;border-radius:50%;background:#efeff5;color:#141419}
+  .tbtns button.play:hover{background:#fff}
+  .tbtns svg{width:14px;height:14px}
+  .tbtns .play svg{width:13px;height:13px}
+  .transport .right{display:flex;align-items:center;gap:8px;color:#8d90a3}
+  .transport .right button{width:24px;height:24px;display:grid;place-items:center;border-radius:4px}
+  .transport .right button:hover{background:#2a2a34;color:#fff}
+  .transport .right svg{width:13px;height:13px}
+
+  /* 效果控件 */
+  .inspector{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line)}
+  .insp-scroll{flex:1;overflow:auto;min-height:0}
+  .insp-title{display:flex;align-items:center;gap:7px;padding:8px 12px;border-bottom:1px solid var(--line-soft);font-size:10px;color:#8d90a3}
+  .insp-title b{color:#d6d8e2;font-weight:600;font-size:10.5px}
+  .insp-title svg{width:11px;height:11px;color:var(--accent)}
+
+  .fx{border-bottom:1px solid var(--line-soft)}
+  .fx-head{display:flex;align-items:center;gap:7px;padding:8px 12px;font-size:10.5px;color:#c9cbd7;font-weight:600;cursor:default}
+  .fx-head svg{width:9px;height:9px;color:#8d90a3;transition:transform .15s}
+  .fx-head .switch{margin-left:auto;width:22px;height:12px;border-radius:7px;background:var(--accent);position:relative}
+  .fx-head .switch::after{content:"";position:absolute;right:1.5px;top:1.5px;width:9px;height:9px;border-radius:50%;background:#fff}
+  .fx-body{padding:0 12px 10px}
+  .prop{display:grid;grid-template-columns:44px 1fr 18px;align-items:center;gap:7px;margin-bottom:6px;font-size:9.5px;color:#8d90a3}
+  .prop .inputs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .prop input{
+    width:100%;height:22px;border-radius:4px;background:#17171d;border:1px solid #2c2c37;
+    color:#d6d8e2;font-size:9.5px;padding:0 6px;outline:0;font-family:ui-monospace,monospace;
+  }
+  .prop input:focus{border-color:var(--blue)}
+  .prop .one{grid-column:1/-1}
+  .prop .km{display:grid;place-items:center;color:#6b6e80;width:18px;height:18px;border-radius:3px}
+  .prop .km:hover{background:#2a2a34;color:#fff}
+  .prop .km svg{width:10px;height:10px}
+  .slider-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:9.5px;color:#8d90a3}
+  .slider-row .lbl{width:44px;flex:none}
+  .slider-row .sl{flex:1;height:3px;border-radius:2px;background:#33333f;position:relative}
+  .slider-row .sl i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+  .slider-row .sl::after{content:"";position:absolute;top:-3.5px;width:10px;height:10px;border-radius:50%;background:#e7e8ef;left:69%;margin-left:-5px}
+  .slider-row .val{width:33px;text-align:right;font-family:ui-monospace,monospace;font-size:9px;color:#c9cbd7}
+  .dropdown{display:flex;align-items:center;justify-content:space-between;height:24px;border-radius:4px;background:#17171d;border:1px solid #2c2c37;padding:0 7px;font-size:9.5px;color:#c9cbd7;margin-bottom:7px}
+  .dropdown svg{width:9px;height:9px;color:#8d90a3}
+  .colorstrip{height:8px;border-radius:3px;margin-bottom:8px;background:linear-gradient(90deg,#1d4ed8,#22d3ee,#84cc16,#facc15,#f97316,#ef4444)}
+  .wheels{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:4px;padding:0 4px}
+  .wheel{text-align:center}
+  .wheel .w{
+    width:100%;aspect-ratio:1;border-radius:50%;position:relative;
+    background:conic-gradient(from 90deg,#e74c3c,#f1c40f,#2ecc71,#1abc9c,#3498db,#9b59b6,#e74c3c);
+    box-shadow:inset 0 0 0 7px #1c1c23,inset 0 0 14px rgba(0,0,0,.55);
+  }
+  .wheel .w::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.5);transform:translate(-54%,-58%)}
+  .wheel span{display:block;font-size:8px;color:#7c7f92;margin-top:3px}
+  .meter-row{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
+  .meter{flex:1;height:5px;border-radius:2px;background:#17171d;overflow:hidden;position:relative}
+  .meter i{display:block;height:100%;width:64%;background:linear-gradient(90deg,#2ec27e 0 68%,#f0c33a 68% 88%,#ff4d4f 88%)}
+  .meter-row .db{font-family:ui-monospace,monospace;font-size:9px;color:#8d90a3;width:34px;text-align:right}
+
+  /* 时间线 */
+  .timeline{grid-column:1/-1;display:flex;flex-direction:column;min-height:0;background:var(--panel);border-top:1px solid var(--line)}
+  .tl-bar{
+    height:36px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;background:#191920;border-bottom:1px solid var(--line);
+  }
+  .tools{display:flex;gap:1px;padding-right:8px;border-right:1px solid #2c2c37}
+  .tool{width:26px;height:24px;border-radius:4px;display:grid;place-items:center;color:#9a9cae}
+  .tool:hover{background:#2a2a34;color:#fff}
+  .tool.on{background:#32323e;color:#fff}
+  .tool svg{width:13px;height:13px}
+  .tl-seq{display:flex;align-items:center;gap:7px;font-size:10.5px;color:#c9cbd7;padding:0 3px}
+  .tl-seq b{font-weight:600}
+  .tl-seq .modified{color:var(--amber);font-size:12px;line-height:1}
+  .tl-tc{display:flex;align-items:baseline;gap:5px;font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+  .tl-tc .big{font-size:15px;color:#fff;letter-spacing:.02em}
+  .tl-tc .fps{font-size:8px;color:#6b6e80}
+  .tl-bar .right{margin-left:auto;display:flex;align-items:center;gap:7px;color:#8d90a3}
+  .tl-bar .right .tool{width:24px;height:24px}
+  .zoom{display:flex;align-items:center;gap:5px}
+  .zoom .sl{width:74px;height:3px;border-radius:2px;background:#33333f;position:relative}
+  .zoom .sl i{position:absolute;left:0;top:0;bottom:0;width:56%;background:#8d90a3;border-radius:2px}
+  .zoom .sl::after{content:"";position:absolute;left:56%;top:-3px;width:9px;height:9px;border-radius:50%;background:#e7e8ef;margin-left:-4px}
+  .tl-bar .right .tool svg{width:12px;height:12px}
+
+  .tl-body{flex:1;display:flex;min-height:0;overflow:hidden}
+  .track-heads{width:136px;flex:none;background:#18181f;border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .ruler-spacer{height:25px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 9px;font-size:8px;letter-spacing:.1em;color:#5f6274}
+  .thead{flex:1;min-height:0;display:flex;align-items:center;gap:4px;padding:0 7px;border-bottom:1px solid #22222b;color:#8d90a3}
+  .thead .name{font-size:9.5px;font-weight:700;color:#9a9cae;width:18px;letter-spacing:.03em}
+  .thead .name.v{color:#7f9bd1}
+  .thead .name.a{color:#6fbf9a}
+  .thead .mini{width:17px;height:17px;border-radius:3px;display:grid;place-items:center;color:#6b6e80}
+  .thead .mini:hover{background:#2a2a34;color:#fff}
+  .thead .mini.on{color:var(--blue);background:#232c3c}
+  .thead .mini svg{width:10px;height:10px}
+  .thead .ms{width:15px;height:15px;border-radius:3px;font-size:8px;font-weight:800;display:grid;place-items:center;color:#6b6e80;border:1px solid #33333f}
+  .thead .ms:hover{color:#fff;border-color:#5a5a6c}
+  .thead .ms.on{background:#4a2c2c;color:#ff8a8a;border-color:#6e3a3a}
+
+  .tl-canvas{flex:1;position:relative;overflow:hidden;min-width:0;background:#15151b;display:flex;flex-direction:column}
+  .ruler{
+    height:25px;flex:none;position:relative;border-bottom:1px solid var(--line);
+    background:#18181f;overflow:hidden;
+  }
+  .ruler .tick{position:absolute;top:0;bottom:0;border-left:1px solid #33333e}
+  .ruler .tick span{position:absolute;left:4px;top:5px;font-size:8px;color:#6b6e80;font-family:ui-monospace,monospace}
+  .ruler .sub{position:absolute;bottom:0;height:4px;border-left:1px solid #282831}
+  .lanes{position:relative;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 72px);}
+  .lane{height:40px;position:relative;border-bottom:1px solid #22222b}
+  .lane:nth-child(odd){background:rgba(255,255,255,.012)}
+  .clip{
+    position:absolute;top:50%;transform:translateY(-50%);height:30px;border-radius:4px;overflow:hidden;cursor:pointer;
+    border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;
+    box-shadow:0 1px 4px rgba(0,0,0,.3);
+  }
+  .clip:hover{border-color:rgba(255,255,255,.4)}
+  .clip.sel{border:1.5px solid #fff;box-shadow:0 0 0 1px #4c9aff,0 2px 10px rgba(76,154,255,.35);z-index:3}
+  .clip .handle{width:5px;height:100%;flex:none;background:rgba(0,0,0,.18);position:relative}
+  .clip .handle::after{content:"";position:absolute;left:1.5px;top:50%;width:2px;height:10px;margin-top:-5px;border-radius:1px;background:rgba(255,255,255,.4)}
+  .clip .clabel{position:absolute;left:8px;top:50%;transform:translateY(-50%);right:32px;font-size:8.5px;font-weight:600;color:#f2f4fb;text-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3}
+  .clip .cdur{position:absolute;right:5px;bottom:1px;font-size:7px;color:rgba(255,255,255,.7);font-family:ui-monospace,monospace;z-index:3}
+  .clip .strip{position:absolute;inset:0;opacity:.55}
+  .clip.video{background:linear-gradient(180deg,#2b4a6e,#1f3450)}
+  .clip.video .strip{background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.09) 22px 23px),linear-gradient(180deg,rgba(255,255,255,.05),transparent)}
+  .clip.video2{background:linear-gradient(180deg,#3f5a6e,#263c50)}
+  .clip.video3{background:linear-gradient(180deg,#456069,#243a40)}
+  .clip.video4{background:linear-gradient(180deg,#4b3d63,#2e2440)}
+  .clip.title{background:linear-gradient(180deg,#6d4bb5,#4c3285)}
+  .clip.title .strip{background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 8px,transparent 8px 16px)}
+  .clip.sub{background:linear-gradient(180deg,#2e6a99,#1f485f)}
+  .clip.adj{background:linear-gradient(180deg,#8a5a2d,#5e3c1e)}
+  .clip.audio{background:linear-gradient(180deg,#1f6e52,#154b38);border-radius:3px}
+  .clip.audio .wave{position:absolute;inset:0;display:flex;align-items:center;gap:1px;padding:3px 4px;opacity:.8}
+  .clip.audio .wave i{flex:1;border-radius:1px;background:rgba(210,255,235,.55);min-height:2px}
+  .clip.audio .clabel{color:#e4fbf1;right:40px;background:rgba(8,34,26,.55);padding:1px 4px;border-radius:2px;left:6px}
+  .clip.audio.vo{background:linear-gradient(180deg,#255f7a,#173f52)}
+  .clip.audio.vo .wave i{background:rgba(205,237,255,.5)}
+  .clip.audio.vo .clabel{color:#e2f4ff;background:rgba(8,28,38,.55)}
+
+  .playhead{position:absolute;top:0;bottom:0;left:44%;width:1px;background:var(--red);z-index:6;pointer-events:none}
+  .playhead::before{
+    content:"";position:absolute;top:0;left:-5px;border-left:5px solid transparent;border-right:5px solid transparent;
+    border-top:7px solid var(--red);width:0;height:0;
+  }
+  .playhead .ph-time{
+    position:absolute;top:5px;left:6px;background:var(--red);color:#fff;font-size:7.5px;
+    font-family:ui-monospace,monospace;padding:1px 4px;border-radius:2px;white-space:nowrap;
+  }
+  .tl-hscroll{height:10px;flex:none;background:#18181f;border-top:1px solid var(--line);position:relative}
+  .tl-hscroll .bar{position:absolute;left:2px;top:2px;height:5px;width:62%;border-radius:3px;background:#3d3d4a}
+
+  /* 状态栏 */
+  .statusbar{
+    display:flex;align-items:center;gap:16px;padding:0 12px;background:#101014;border-top:1px solid #26262f;
+    font-size:9px;color:#6b6e80;user-select:none;
+  }
+  .statusbar b{color:#9a9cae;font-weight:600}
+  .statusbar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .statusbar svg{width:10px;height:10px;display:inline-block;vertical-align:-1px;margin-right:3px;color:#5f6274}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 4.5v15M17 4.5v15M3 9h4M3 15h4M17 9h4M17 15h4" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-pointer" viewBox="0 0 24 24"><path d="m6 3 12.5 8.6-5.6 1.2 3 6.1-2.4 1.2-3-6.1L6 18.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-razor" viewBox="0 0 24 24"><circle cx="7" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8.7 16 17 4M15.3 16 7 4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m14 6 4 4" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V5.5a1.7 1.7 0 0 1 3.4 0V11m0-1.5a1.7 1.7 0 0 1 3.4 0V12m0-1a1.7 1.7 0 0 1 3.4 0v5.5c0 3-2.2 5-5.2 5h-1c-2 0-3.2-.8-4.4-2.4L4 14.6a1.8 1.8 0 0 1 2.8-2.2L8 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4.6 4.6M7.5 10.5h6M10.5 7.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M5 4v8a7 7 0 0 0 14 0V4h-5v8a2 2 0 0 1-4 0V4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 8h5M14 8h5" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 1 0-5.7l2.5-2.5a4 4 0 0 1 5.7 5.7L16.5 13M14 10a4 4 0 0 1 0 5.7l-2.5 2.5a4 4 0 0 1-5.7-5.7L7.5 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-marker" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-start" viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5.5v13L9 12z" fill="currentColor"/></symbol>
+    <symbol id="i-end" viewBox="0 0 24 24"><path d="M18 5h-2v14h2zM5 5.5v13L15 12z" fill="currentColor"/></symbol>
+    <symbol id="i-stepb" viewBox="0 0 24 24"><path d="M15 6v12L7 12zM18 6v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-stepf" viewBox="0 0 24 24"><path d="M9 6v12l8-6zM6 6v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M5 10V9a3 3 0 0 1 3-3h12M17 3l3 3-3 3M19 14v1a3 3 0 0 1-3 3H4M7 21l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h3l4 3.5v-11L7 10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.5 9a4.4 4.4 0 0 1 0 6M17 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.4 5.8 12 5.8 21.2 12 21.2 12 17.6 18.2 12 18.2 2.8 12 2.8 12Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.4 15.4 4.6 4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10V19H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 6 4 10l5 4v-3c4 0 7 1.4 9 4.5-.2-5.5-3.2-9-9-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 6 5 4-5 4v-3c-4 0-7 1.4-9 4.5.2-5.5 3.2-9 9-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M4 15v4.5h16V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 16 16"><path d="m5 7 3-3 3 3M5 9l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-kf" viewBox="0 0 24 24"><path d="m12 4 6 8-5 8-6-8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17V5l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="15.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 5h14M12 5v14M9 19h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m5.5 17 4.5-4.5 3 3 3-2.5 3 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <header class="titlebar">
+    <div class="traffic"><i></i><i></i><i></i></div>
+    <div class="app-title"><svg><use href="#i-film"/></svg><b>剪影</b><span>— 品牌短片_v3</span></div>
+    <div class="saved"><i></i>所有更改已保存</div>
+    <div class="wctl">
+      <button aria-label="最小化"><svg><use href="#i-min"/></svg></button>
+      <button aria-label="最大化"><svg><use href="#i-max"/></svg></button>
+      <button class="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <header class="topbar">
+    <div class="menus"><span>文件</span><span>编辑</span><span>剪辑</span><span>序列</span><span>标记</span><span>视图</span><span>窗口</span><span>帮助</span></div>
+    <div class="wsp">
+      <button>导入</button>
+      <button class="on">编辑</button>
+      <button>颜色</button>
+      <button>效果</button>
+      <button>音频</button>
+      <button>图形</button>
+    </div>
+    <div class="top-right">
+      <button class="tbtn" title="撤销"><svg><use href="#i-undo"/></svg></button>
+      <button class="tbtn" title="重做"><svg><use href="#i-redo"/></svg></button>
+      <button class="export"><svg><use href="#i-export"/></svg>导出</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="upper">
+      <!-- 项目面板 -->
+      <aside class="project">
+        <div class="panel-head">
+          <span class="tab on">项目</span>
+          <span class="tab">媒体浏览器</span>
+          <div class="acts"><button><svg><use href="#i-plus"/></svg></button><button><svg><use href="#i-list"/></svg></button></div>
+        </div>
+        <label class="proj-search"><svg><use href="#i-search"/></svg><input placeholder="搜索素材"></label>
+        <div class="proj-path"><svg><use href="#i-folder"/></svg>品牌短片 / 素材 / 全部</div>
+        <div class="proj-grid">
+          <div class="media on">
+            <div class="thumb16 m1"><span class="ttype">4K</span><svg class="ticon"><use href="#i-film"/></svg><span class="tlabel">00:08 · 24p</span></div>
+            <b>空镜_城市夜景.mp4</b><span>3840×2160 · 485 MB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m2"><span class="ttype">4K</span><svg class="ticon"><use href="#i-film"/></svg><span class="tlabel">00:06 · 24p</span></div>
+            <b>产品特写.mov</b><span>3840×2160 · 1.2 GB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m3"><span class="ttype">HD</span><svg class="ticon"><use href="#i-film"/></svg><span class="tlabel">00:11 · 24p</span></div>
+            <b>人物访谈_林晚.mp4</b><span>1920×1080 · 322 MB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m4"><span class="ttype">PNG</span><svg class="ticon"><use href="#i-image"/></svg></div>
+            <b>品牌Logo.png</b><span>2048×2048 · 1.4 MB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m5"><span class="ttype">WAV</span><svg class="ticon"><use href="#i-music"/></svg><span class="tlabel">01:52</span></div>
+            <b>BGM_午夜漫游.wav</b><span>48 kHz · 42 MB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m6"><span class="ttype">MOV</span><svg class="ticon"><use href="#i-film"/></svg><span class="tlabel">00:04</span></div>
+            <b>转场_故障颗粒.mov</b><span>1920×1080 · 86 MB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m7"><span class="ttype">CUBE</span><svg class="ticon"><use href="#i-image"/></svg></div>
+            <b>调色_夜景LUT.cube</b><span>色彩预设 · 2 KB</span>
+          </div>
+          <div class="media">
+            <div class="thumb16 m8"><span class="ttype">SRT</span><svg class="ticon"><use href="#i-text"/></svg></div>
+            <b>字幕_中文.srt</b><span>42 条字幕 · 6 KB</span>
+          </div>
+        </div>
+        <div class="proj-foot">共 12 个素材 · 已用 2.1 GB
+          <div class="right"><button><svg><use href="#i-image"/></svg></button><button><svg><use href="#i-list"/></svg></button></div>
+        </div>
+      </aside>
+
+      <!-- 监视器 -->
+      <section class="monitor">
+        <div class="mon-head">
+          <b>节目：品牌短片_v3</b>
+          <span class="dim">1920×1080</span>
+          <div class="right">
+            <span class="dim">24.00 fps</span>
+            <select><option>适合</option><option>50%</option><option>25%</option></select>
+          </div>
+        </div>
+        <div class="viewer-wrap">
+          <div class="viewer">
+            <div class="scene">
+              <div class="moon"></div>
+              <div class="caption">
+                <div class="eyebrow">STUDIO · BRAND FILM</div>
+                <h2>MOTION</h2>
+                <p>让灵感被看见 · 2026</p>
+              </div>
+            </div>
+            <div class="safe"></div>
+            <span class="view-badge">预览 · 1/2 分辨率</span>
+          </div>
+        </div>
+        <div class="transport">
+          <span class="tc">00:00:12:18</span>
+          <div class="tbtns">
+            <button title="跳到开头"><svg><use href="#i-start"/></svg></button>
+            <button title="上一帧"><svg><use href="#i-stepb"/></svg></button>
+            <button class="play" id="monPlay" title="播放"><svg><use href="#i-play" id="monPlayIcon"/></svg></button>
+            <button title="下一帧"><svg><use href="#i-stepf"/></svg></button>
+            <button title="跳到结尾"><svg><use href="#i-end"/></svg></button>
+            <button class="on" title="循环"><svg><use href="#i-loop"/></svg></button>
+          </div>
+          <div class="right">
+            <span class="tc dim">00:00:30:00</span>
+            <button title="静音"><svg><use href="#i-volume"/></svg></button>
+            <button title="全屏"><svg><use href="#i-expand"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 效果控件 -->
+      <aside class="inspector">
+        <div class="panel-head">
+          <span class="tab on">效果控件</span>
+          <span class="tab">音频</span>
+          <div class="acts"><button><svg><use href="#i-more"/></svg></button></div>
+        </div>
+        <div class="insp-title"><svg><use href="#i-film"/></svg><b>产品特写.mov</b><span>· 00:06:12 – 00:00:16:08</span></div>
+        <div class="insp-scroll">
+          <div class="fx">
+            <div class="fx-head"><svg><use href="#i-chev"/></svg>运动<span class="switch" style="display:none"></span></div>
+            <div class="fx-body">
+              <div class="prop"><span>位置</span><div class="inputs"><input value="960.0"><input value="540.0"></div><button class="km"><svg><use href="#i-kf"/></svg></button></div>
+              <div class="prop"><span>缩放</span><div class="inputs"><input class="one" value="112.0 %"></div><button class="km"><svg><use href="#i-kf"/></svg></button></div>
+              <div class="prop"><span>旋转</span><div class="inputs"><input class="one" value="0.0°"></div><button class="km"><svg><use href="#i-kf"/></svg></button></div>
+              <div class="prop"><span>锚点</span><div class="inputs"><input value="960.0"><input value="540.0"></div><button class="km"><svg><use href="#i-kf"/></svg></button></div>
+            </div>
+          </div>
+          <div class="fx">
+            <div class="fx-head"><svg><use href="#i-chev"/></svg>不透明度</div>
+            <div class="fx-body">
+              <div class="slider-row"><span class="lbl">不透明度</span><div class="sl"><i style="width:100%"></i></div><span class="val">100</span></div>
+              <div class="dropdown">正常<svg><use href="#i-chev"/></svg></div>
+            </div>
+          </div>
+          <div class="fx">
+            <div class="fx-head"><svg><use href="#i-chev"/></svg>Lumetri 颜色</div>
+            <div class="fx-body">
+              <div class="colorstrip"></div>
+              <div class="prop"><span>曝光</span><div class="inputs"><input class="one" value="+0.15"></div><button class="km"><svg><use href="#i-kf"/></svg></button></div>
+              <div class="slider-row"><span class="lbl">对比度</span><div class="sl"><i style="width:58%"></i></div><span class="val">+6</span></div>
+              <div class="slider-row"><span class="lbl">饱和度</span><div class="sl"><i style="width:64%"></i></div><span class="val">112</span></div>
+              <div class="wheels">
+                <div class="wheel"><div class="w"></div><span>阴影</span></div>
+                <div class="wheel"><div class="w"></div><span>中间调</span></div>
+                <div class="wheel"><div class="w"></div><span>高光</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="fx">
+            <div class="fx-head"><svg><use href="#i-chev"/></svg>音频 · 音量</div>
+            <div class="fx-body">
+              <div class="slider-row"><span class="lbl">电平</span><div class="sl"><i style="width:52%"></i></div><span class="val">-6.0</span></div>
+              <div class="meter-row"><div class="meter"><i></i></div><span class="db">-8.2 dB</span></div>
+              <div class="meter-row"><div class="meter"><i style="width:38%"></i></div><span class="db">-14.5 dB</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 时间线 -->
+    <section class="timeline">
+      <div class="tl-bar">
+        <div class="tools">
+          <button class="tool on" title="选择工具 (V)"><svg><use href="#i-pointer"/></svg></button>
+          <button class="tool" title="剃刀工具 (C)"><svg><use href="#i-razor"/></svg></button>
+          <button class="tool" title="钢笔工具 (P)"><svg><use href="#i-pen"/></svg></button>
+          <button class="tool" title="手形工具 (H)"><svg><use href="#i-hand"/></svg></button>
+          <button class="tool" title="缩放工具 (Z)"><svg><use href="#i-zoom"/></svg></button>
+        </div>
+        <button class="tool on" title="吸附"><svg><use href="#i-magnet"/></svg></button>
+        <button class="tool" title="链接选择"><svg><use href="#i-link"/></svg></button>
+        <button class="tool" title="添加标记"><svg><use href="#i-marker"/></svg></button>
+        <span style="width:1px;height:16px;background:#2c2c37"></span>
+        <div class="tl-seq"><b>品牌短片_v3</b><span class="modified">*</span><span style="color:#6b6e80">· 序列 01</span></div>
+        <div class="tl-tc" style="margin-left:14px"><span class="big">00:00:12:18</span><span class="fps">24 fps</span></div>
+        <div class="right">
+          <div class="zoom">
+            <button class="tool" title="缩小"><svg style="width:11px;height:11px" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
+            <div class="sl"><i></i></div>
+            <button class="tool" title="放大"><svg><use href="#i-zoom"/></svg></button>
+          </div>
+          <span style="width:1px;height:16px;background:#2c2c37"></span>
+          <button class="tool" title="时间线设置"><svg><use href="#i-more"/></svg></button>
+        </div>
+      </div>
+
+      <div class="tl-body">
+        <div class="track-heads">
+          <div class="ruler-spacer">轨道</div>
+          <div class="thead">
+            <span class="name v">V3</span>
+            <button class="mini on" title="切换可见性"><svg><use href="#i-eye"/></svg></button>
+            <button class="mini" title="锁定"><svg><use href="#i-lock"/></svg></button>
+            <span style="flex:1"></span>
+            <button class="ms" title="静音">M</button>
+          </div>
+          <div class="thead">
+            <span class="name v">V2</span>
+            <button class="mini on"><svg><use href="#i-eye"/></svg></button>
+            <button class="mini"><svg><use href="#i-lock"/></svg></button>
+            <span style="flex:1"></span>
+            <button class="ms">M</button>
+          </div>
+          <div class="thead">
+            <span class="name v">V1</span>
+            <button class="mini on"><svg><use href="#i-eye"/></svg></button>
+            <button class="mini"><svg><use href="#i-lock"/></svg></button>
+            <span style="flex:1"></span>
+            <button class="ms">M</button>
+          </div>
+          <div class="thead">
+            <span class="name a">A1</span>
+            <button class="mini on"><svg><use href="#i-volume"/></svg></button>
+            <button class="mini"><svg><use href="#i-lock"/></svg></button>
+            <span style="flex:1"></span>
+            <button class="ms on" title="静音">M</button>
+            <button class="ms" title="独奏">S</button>
+          </div>
+          <div class="thead">
+            <span class="name a">A2</span>
+            <button class="mini on"><svg><use href="#i-volume"/></svg></button>
+            <button class="mini"><svg><use href="#i-lock"/></svg></button>
+            <span style="flex:1"></span>
+            <button class="ms">M</button>
+            <button class="ms" title="独奏">S</button>
+          </div>
+        </div>
+
+        <div class="tl-canvas">
+          <div class="ruler" id="ruler">
+            <div class="tick" style="left:0"><span>00:00</span></div>
+            <div class="tick" style="left:16.666%"><span>00:05</span></div>
+            <div class="tick" style="left:33.333%"><span>00:10</span></div>
+            <div class="tick" style="left:50%"><span>00:15</span></div>
+            <div class="tick" style="left:66.666%"><span>00:20</span></div>
+            <div class="tick" style="left:83.333%"><span>00:25</span></div>
+            <div class="tick" style="left:100%"><span>00:30</span></div>
+          </div>
+          <div class="lanes" id="lanes">
+            <div class="lane">
+              <div class="clip adj" style="left:18%;width:14%">
+                <div class="strip"></div><span class="clabel">调色_夜景</span><span class="cdur">00:04</span>
+              </div>
+            </div>
+            <div class="lane">
+              <div class="clip title" style="left:6%;width:18%">
+                <div class="strip"></div><span class="clabel">标题_品牌宣言</span><span class="cdur">00:05</span>
+              </div>
+              <div class="clip sub" style="left:58%;width:16%">
+                <div class="strip"></div><span class="clabel">字幕_数据标注</span><span class="cdur">00:04</span>
+              </div>
+            </div>
+            <div class="lane">
+              <div class="clip video" style="left:0;width:27%">
+                <div class="strip"></div><span class="clabel">开场_城市夜景.mp4</span><span class="cdur">00:08</span>
+              </div>
+              <div class="clip video2 sel" style="left:27%;width:22%">
+                <div class="strip"></div><span class="clabel">产品特写.mov</span><span class="cdur">00:07</span>
+              </div>
+              <div class="clip video3" style="left:49%;width:22%">
+                <div class="strip"></div><span class="clabel">访谈_林晚.mp4</span><span class="cdur">00:07</span>
+              </div>
+              <div class="clip video4" style="left:71%;width:29%">
+                <div class="strip"></div><span class="clabel">结尾_Logo.mp4</span><span class="cdur">00:09</span>
+              </div>
+            </div>
+            <div class="lane">
+              <div class="clip audio vo" style="left:2%;width:46%">
+                <div class="wave"></div><span class="clabel">旁白_陈屿.wav</span><span class="cdur">00:14</span>
+              </div>
+            </div>
+            <div class="lane">
+              <div class="clip audio" style="left:6%;width:94%">
+                <div class="wave"></div><span class="clabel">BGM_午夜漫游.mp3</span><span class="cdur">00:28</span>
+              </div>
+            </div>
+          </div>
+          <div class="playhead" style="left:42.5%"><span class="ph-time">00:00:12:18</span></div>
+        </div>
+      </div>
+      <div class="tl-hscroll"><div class="bar"></div></div>
+    </section>
+  </div>
+
+  <footer class="statusbar">
+    <span><b>就绪</b></span>
+    <span>序列：品牌短片_v3</span>
+    <span>24.00 fps · 1920×1080 · 立体声 48 kHz</span>
+    <div class="right">
+      <span><svg><use href="#i-film"/></svg>12 个素材</span>
+      <span>已用 2.1 GB / 10 GB</span>
+      <span>内存 6.2 GB 可用</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* 播放按钮切换 */
+let playing = false;
+const monPlay = document.getElementById("monPlay");
+const monPlayIcon = document.getElementById("monPlayIcon");
+monPlay.addEventListener("click", () => {
+  playing = !playing;
+  monPlayIcon.innerHTML = `<use href="${playing ? "#i-pause" : "#i-play"}"/>`;
+});
+
+/* 时间线工具切换 */
+document.querySelectorAll(".tools .tool").forEach(tool => {
+  tool.addEventListener("click", () => {
+    document.querySelectorAll(".tools .tool").forEach(t => t.classList.remove("on"));
+    tool.classList.add("on");
+  });
+});
+
+/* 片段选择 */
+document.querySelectorAll(".clip").forEach(clip => {
+  clip.addEventListener("click", e => {
+    e.stopPropagation();
+    document.querySelectorAll(".clip").forEach(c => c.classList.remove("sel"));
+    clip.classList.add("sel");
+  });
+});
+
+/* 生成波形 */
+function wave(container, count, seed){
+  let s = seed;
+  for (let i = 0; i < count; i++) {
+    s = (s * 9301 + 49297) % 233280;
+    const h = 15 + (s / 233280) * 80;
+    const bar = document.createElement("i");
+    bar.style.height = h + "%";
+    container.appendChild(bar);
+  }
+}
+document.querySelectorAll(".clip.audio").forEach((clip, idx) => {
+  const w = clip.querySelector(".wave");
+  if (w) wave(w, Math.max(24, Math.round(clip.offsetWidth / 4)), 1234 + idx * 77);
+});
+</script>
+</body>
+</html>

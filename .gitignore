@@ -35,3 +35,21 @@ cutecom/
 工具/维修/*.cad
 工具/维修/**/*.cad
 工具/维修/*schematic_ali*.pdf
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# program_parctis 下的独立仓库与第三方资料：各自有 remote，单独同步
+program_parctis/Artificial-Intelligence/
+program_parctis/C++/Artificial-Intelligence/
+program_parctis/C++/DesignPattern/
+program_parctis/C++/cpp-practice-projects/
+program_parctis/C++/cpp-projects-collection/
+program_parctis/qml/
+program_parctis/rust/
+program_parctis/GoF23种设计模式.md
+program_parctis/GoF23种设计模式.pdf
+program_parctis/GoF23种设计模式_images/
+program_parctis/C++/README_zh.md
+program_parctis/C++/README_en.md

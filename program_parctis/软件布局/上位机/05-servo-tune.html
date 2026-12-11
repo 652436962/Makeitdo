@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ServoTune 伺服调试 · 上位机布局</title>
+<style>
+  :root{
+    --bg:#edf0f5; --card:#fff; --line:#e1e7ef; --line-soft:#edf1f6;
+    --ink:#1e2531; --muted:#667385; --faint:#94a1b3;
+    --orange:#e85d04; --orange-2:#f97316; --orange-soft:#fff2e8;
+    --cyan:#0e7490; --violet:#7c3aed; --green:#16a34a; --green-soft:#e9f8ee;
+    --red:#dc2626; --red-soft:#fdeceb; --amber:#b45309; --amber-soft:#fdf4e3;
+    --rail:#101720; --rail-2:#161f2b;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Noto Sans Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:12px;color:var(--ink);background:#c6ceda;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block;flex:none}
+  input,select{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#c4cdda;border:2px solid transparent;background-clip:padding-box;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#aeb9c9;border:2px solid transparent;background-clip:padding-box}
+
+  .win{width:min(1500px,100vw);height:100vh;display:grid;grid-template-rows:34px minmax(0,1fr) 26px;overflow:hidden;background:var(--bg)}
+
+  /* 标题栏 */
+  .titlebar{display:flex;align-items:center;gap:9px;padding-left:12px;background:#fbfcfe;border-bottom:1px solid var(--line);user-select:none}
+  .app-ico{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#fb923c,#e85d04);display:grid;place-items:center;color:#fff;box-shadow:0 1px 2px rgba(232,93,4,.3)}
+  .app-ico svg{width:12px;height:12px}
+  .titlebar b{font-size:12px;font-weight:600}
+  .titlebar .ver{font-size:9.5px;color:var(--faint);margin-left:-4px}
+  .titlebar .proj{margin-left:auto;font-size:9.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .titlebar .proj i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .wctl{display:flex;height:100%;margin-left:8px}
+  .wctl button{width:43px;height:100%;display:grid;place-items:center;color:#77849a}
+  .wctl button:hover{background:#eef2f8;color:var(--ink)}
+  .wctl button.close:hover{background:#e5484d;color:#fff}
+  .wctl svg{width:11px;height:11px}
+
+  /* 左侧图标栏 */
+  .shell{display:grid;grid-template-columns:56px minmax(0,1fr);min-height:0;overflow:hidden}
+  .rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;padding:9px 0 8px;gap:3px;border-right:1px solid #0b1119}
+  .rail .logo{width:31px;height:31px;border-radius:8px;background:linear-gradient(135deg,#fb923c,#e85d04);display:grid;place-items:center;color:#fff;margin-bottom:9px;box-shadow:0 2px 6px rgba(232,93,4,.35)}
+  .rail .logo svg{width:17px;height:17px}
+  .rnav{width:44px;height:45px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#6f8095;position:relative}
+  .rnav svg{width:16px;height:16px}
+  .rnav span{font-size:7px;letter-spacing:.02em}
+  .rnav:hover{background:#192331;color:#c4d2e2}
+  .rnav.on{background:#1c2634;color:#fb923c}
+  .rnav.on::before{content:"";position:absolute;left:-6px;top:11px;bottom:11px;width:2px;border-radius:0 2px 2px 0;background:var(--orange-2)}
+  .rail .bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .rail .avatar{width:26px;height:26px;border-radius:50%;background:#243140;color:#9fb2c7;display:grid;place-items:center;font-size:9px;font-weight:700;margin-top:6px;border:1px solid #2f3e50}
+
+  .app{display:grid;grid-template-rows:54px minmax(0,1fr);min-height:0;overflow:hidden}
+
+  /* 工具栏 */
+  .toolbar{display:flex;align-items:center;gap:12px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line);min-width:0}
+  .tb-title{min-width:0}
+  .tb-title .t{font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .tb-title .t .tag{font-size:8px;font-weight:600;color:#9a5b13;background:var(--amber-soft);border:1px solid #f0ddb8;border-radius:8px;padding:1px 6px;letter-spacing:.03em}
+  .tb-title .s{font-size:8.5px;color:var(--faint);margin-top:2px;font-family:var(--mono);display:flex;align-items:center;gap:5px}
+  .tb-title .s i{width:4px;height:4px;border-radius:50%;background:var(--green)}
+  .tb-sep{width:1px;height:24px;background:var(--line)}
+  .tb-stat{font-size:8.5px;color:var(--faint);white-space:nowrap}
+  .tb-stat b{display:block;font-family:var(--mono);font-size:11px;color:#3a4658;font-weight:600;margin-top:1px}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:7px}
+  .btn{
+    height:28px;padding:0 11px;border-radius:6px;border:1px solid #d5dee9;background:#fff;color:#455267;
+    font-size:10px;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+  }
+  .btn:hover{background:#f6f9fd;border-color:#c4cfdd}
+  .btn svg{width:11px;height:11px}
+  .btn.primary{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:600;box-shadow:0 1px 3px rgba(232,93,4,.25)}
+  .btn.primary:hover{background:#d45303}
+  .btn.danger{color:#b91c1c;border-color:#f0c9c6;background:#fff8f7}
+  .btn.danger:hover{background:#fdf0ee}
+  .btn.sm{height:24px;font-size:9px;padding:0 8px}
+  .btn.sm svg{width:10px;height:10px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .status-pill{font-size:9px;font-weight:600;color:#0b6b3a;background:var(--green-soft);border:1px solid #c9ebd6;border-radius:10px;padding:3px 9px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .status-pill i{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px rgba(22,163,74,.12)}
+  .status-pill.off{color:#5d6b7e;background:#f2f5f9;border-color:#e0e7ef}
+  .status-pill.off i{background:#94a1b3;box-shadow:none}
+  .status-pill.alarm{color:#b91c1c;background:var(--red-soft);border-color:#f2cfcc}
+  .status-pill.alarm i{background:var(--red);box-shadow:0 0 0 2px rgba(220,38,38,.12);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* 主布局 */
+  .main{display:grid;grid-template-columns:226px minmax(0,1fr) 344px;gap:10px;padding:10px;min-height:0;overflow:hidden}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 2px rgba(30,37,49,.04);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .card-h{display:flex;align-items:center;gap:7px;height:35px;flex:none;padding:0 11px;border-bottom:1px solid var(--line-soft)}
+  .card-h svg{width:11px;height:11px;color:#8d9aac}
+  .card-h b{font-size:10.5px;font-weight:600}
+  .card-h .tail{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:8.5px;color:var(--faint);font-weight:400}
+  .ibtn{width:21px;height:21px;border-radius:4px;display:grid;place-items:center;color:#8d9aac}
+  .ibtn:hover{background:#f1f5fa;color:var(--ink)}
+  .ibtn svg{width:11px;height:11px}
+
+  /* 轴列表 */
+  .master{display:flex;align-items:center;gap:6px;padding:6px 11px;border-bottom:1px solid var(--line-soft);font-size:8.5px;color:var(--muted);background:#fafcfe}
+  .master i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .master b{font-weight:600;color:#3a4658}
+  .master .tail{margin-left:auto;font-family:var(--mono);font-size:8px;color:var(--faint)}
+  .axes{display:flex;flex-direction:column}
+  .axis{display:flex;align-items:center;gap:8px;padding:0 10px;height:42px;border-bottom:1px solid var(--line-soft);cursor:pointer;position:relative;user-select:none}
+  .axis:last-child{border-bottom:0}
+  .axis:hover{background:#fafbfd}
+  .axis.on{background:#fff7f1}
+  .axis.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:0 2px 2px 0;background:var(--orange)}
+  .axis .adot{width:7px;height:7px;border-radius:2px;flex:none;background:var(--orange)}
+  .axis[data-axis="y"] .adot{background:var(--cyan)}
+  .axis[data-axis="z"] .adot{background:var(--green)}
+  .axis[data-axis="s"] .adot{background:var(--violet)}
+  .axis .aname{font-size:10px;font-weight:600;color:#3a4658}
+  .axis .aname span{display:block;font-size:7.5px;color:var(--faint);font-weight:400;margin-top:1px;font-family:var(--mono)}
+  .axis .astat{margin-left:auto;font-size:7.5px;font-weight:600;padding:2px 5px;border-radius:7px;background:var(--green-soft);color:#0b6b3a;white-space:nowrap}
+  .axis .astat.off{background:#f1f4f8;color:#8493a6}
+  .axis .astat.alarm{background:var(--red-soft);color:#b91c1c}
+
+  /* 点动 */
+  .jog{padding:8px 11px 10px}
+  .jog-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+  .jog-row span{font-size:8.5px;color:var(--faint)}
+  .sel{position:relative;display:inline-flex;align-items:center;flex:1}
+  .sel select{appearance:none;width:100%;height:23px;border:1px solid #d7dfe9;border-radius:4px;background:#fff;color:#3f4b5e;padding:0 20px 0 6px;font-size:8.5px;outline:0;cursor:pointer}
+  .sel svg{position:absolute;right:5px;width:8px;height:8px;color:#95a2b4;pointer-events:none}
+  .jog-btns{display:flex;gap:7px}
+  .jog-btn{
+    flex:1;height:44px;border-radius:6px;border:1px solid #dbe3ec;background:#fbfcfe;color:#3f4b5e;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:8px;
+  }
+  .jog-btn:hover{background:#fff7f1;border-color:#f3c9a8;color:#b4490a}
+  .jog-btn:active{transform:translateY(1px)}
+  .jog-btn svg{width:15px;height:15px}
+  .jog-btn b{font-size:8px;font-weight:600;letter-spacing:.02em}
+  .jog-hint{margin-top:7px;display:flex;align-items:center;gap:5px;font-size:7.5px;color:var(--faint)}
+  .jog-hint b{font-family:var(--mono);color:#5d6b80;font-weight:600;font-size:8px}
+
+  /* 驱动器信息 */
+  .drv{padding:7px 11px 9px;display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+  .drv div{font-size:8px;color:var(--faint)}
+  .drv b{display:block;font-family:var(--mono);font-size:9px;color:#3f4b5e;font-weight:600;margin-top:1px}
+  .drv b.good{color:var(--green)}
+
+  /* 报警 */
+  .alarms{flex:1;min-height:0}
+  .alist{flex:1;overflow:auto;min-height:0;padding:2px 0}
+  .alarm{display:flex;align-items:flex-start;gap:7px;padding:6px 11px;border-bottom:1px solid var(--line-soft);font-size:8.5px;cursor:pointer}
+  .alarm:hover{background:#fafbfd}
+  .alarm:last-child{border-bottom:0}
+  .alarm .sev{width:4px;height:4px;border-radius:50%;background:var(--amber);margin-top:4px;flex:none}
+  .alarm.high .sev{background:var(--red)}
+  .alarm .atxt{min-width:0}
+  .alarm .atxt b{display:block;font-size:9px;font-weight:600;color:#3a4658;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .alarm .atxt span{display:block;font-family:var(--mono);font-size:7.5px;color:var(--faint);margin-top:1px}
+  .alarm .ack{margin-left:auto;font-size:7.5px;color:#0b6b3a;background:var(--green-soft);border:1px solid #cfecdb;border-radius:7px;padding:1px 5px;flex:none}
+  .alarm .ack.no{color:#9a5b13;background:var(--amber-soft);border-color:#f0ddb8}
+  .alarm-foot{display:flex;align-items:center;gap:6px;padding:5px 11px;border-top:1px solid var(--line-soft);font-size:7.5px;color:var(--faint);background:#fbfcfe}
+  .alarm-foot .right{margin-left:auto;color:#5d6b80;cursor:pointer}
+  .alarm-foot .right:hover{color:var(--orange)}
+
+  /* 示波器 */
+  .scope{flex:1.32;min-height:0}
+  .seg{display:flex;background:#f2f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:1px;gap:1px}
+  .seg button{height:19px;padding:0 7px;border-radius:3px;font-size:8px;color:#7c899b}
+  .seg button.on{background:#fff;color:#3a4658;font-weight:600;box-shadow:0 1px 2px rgba(30,37,49,.08)}
+  .scope-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:6px 0 0}
+  .scope-plot{flex:1;min-height:0;position:relative;padding:6px 44px 0 40px}
+  #scopeSvg{width:100%;height:100%}
+  .scope-plot .grid{stroke:#e9eef5;stroke-width:1;fill:none}
+  .scope-plot .grid.mid{stroke:#d6dfe9;stroke-dasharray:3 4}
+  .ylab{position:absolute;font-family:var(--mono);font-size:7.5px;color:#9aa7b8;line-height:1}
+  .ylab.left{left:5px;text-align:right;width:30px}
+  .ylab.right{right:2px;text-align:left;width:40px;color:#7f9aa6}
+  .tr{fill:none;stroke-width:1.7;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+  .tr.pos{stroke:#e85d04}
+  .tr.cmd{stroke:#e85d04;stroke-width:1.2;stroke-dasharray:4 4;opacity:.65}
+  .tr.vel{stroke:#0e7490;stroke-width:1.5}
+  .tr.trq{stroke:#7c3aed;stroke-width:1.4;opacity:.9}
+  .cur-card{
+    position:absolute;right:52px;top:13px;width:134px;background:rgba(255,255,255,.94);border:1px solid #e0e8f1;
+    border-radius:5px;box-shadow:0 3px 12px rgba(30,37,49,.08);padding:6px 8px;backdrop-filter:blur(3px);
+  }
+  .cur-card .ct{display:flex;align-items:center;gap:4px;font-size:7.5px;color:var(--faint);padding-bottom:4px;border-bottom:1px solid var(--line-soft);margin-bottom:4px}
+  .cur-card .ct b{margin-left:auto;font-family:var(--mono);font-size:8px;color:#3a4658;font-weight:600}
+  .cur-row{display:flex;align-items:center;gap:5px;font-size:8px;color:var(--muted);line-height:1.7}
+  .cur-row i{width:4px;height:4px;border-radius:50%;flex:none}
+  .cur-row b{margin-left:auto;font-family:var(--mono);font-size:8px;color:#3a4658;font-weight:600}
+  .time-axis{display:flex;justify-content:space-between;padding:2px 44px 5px 40px;font-family:var(--mono);font-size:7.5px;color:#9aa7b8}
+  .chstrip{flex:none;display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;border-top:1px solid var(--line-soft);background:#fbfcfe}
+  .ch{display:flex;align-items:center;gap:5px;padding:6px 9px;border-right:1px solid var(--line-soft);cursor:pointer;min-width:0}
+  .ch:last-child{border-right:0}
+  .ch i{width:12px;height:2px;border-radius:1px;background:var(--orange);flex:none}
+  .ch.cmd i{background:repeating-linear-gradient(90deg,#e85d04 0 3px,transparent 3px 5px)}
+  .ch.vel i{background:var(--cyan)}
+  .ch.tor i{background:var(--violet)}
+  .ch .ctxt{min-width:0}
+  .ch b{display:block;font-size:7.5px;font-weight:600;color:#4a576a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ch span{display:block;font-family:var(--mono);font-size:6.5px;color:var(--faint);margin-top:1px;white-space:nowrap}
+  .ch.off{opacity:.35}
+
+  /* 伯德图 */
+  .bode{flex:1;min-height:0}
+  .bode-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:5px 10px 0}
+  .bode-plot{flex:1;min-height:0;position:relative;padding-left:34px}
+  #bodeSvg{width:100%;height:100%}
+  .bode-plot .bgrid{stroke:#e9eef5;stroke-width:1}
+  .bode-plot .bgrid.mid{stroke:#dde5ee;stroke-dasharray:3 4}
+  .bode-plot .bmag{fill:none;stroke:#e85d04;stroke-width:1.7;vector-effect:non-scaling-stroke}
+  .bode-plot .bphase{fill:none;stroke:#0e7490;stroke-width:1.7;vector-effect:non-scaling-stroke}
+  .bode-plot .bmark{stroke:#c4cedb;stroke-width:1;stroke-dasharray:3 3}
+  .bode-plot .bdot{fill:#e85d04}
+  .blab{position:absolute;left:3px;font-family:var(--mono);font-size:7px;color:#9aa7b8}
+  .bode-axis{display:flex;justify-content:space-between;padding:1px 2px 4px 34px;font-family:var(--mono);font-size:7px;color:#9aa7b8}
+  .bode-stats{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line-soft);background:#fbfcfe}
+  .bst{padding:5px 9px;border-right:1px solid var(--line-soft)}
+  .bst:last-child{border-right:0}
+  .bst span{display:block;font-size:6.5px;color:var(--faint);white-space:nowrap}
+  .bst b{display:block;font-family:var(--mono);font-size:9px;color:#3a4658;font-weight:600;margin-top:2px;white-space:nowrap}
+  .bst b small{font-size:6.5px;font-weight:500;color:var(--faint);margin-left:1px}
+
+  /* 参数 */
+  .params{flex:none}
+  .pmode{display:flex;align-items:center;gap:7px;padding:7px 11px;border-bottom:1px solid var(--line-soft);background:#fbfcfe}
+  .pmode > span{font-size:8px;color:var(--faint);white-space:nowrap}
+  .pmode .seg{margin-left:auto}
+  .pmode .seg button{font-size:7.5px;height:18px;padding:0 6px}
+  .prows{padding:7px 11px 0}
+  .prow{padding:4px 0 5px}
+  .prow .pl{display:flex;align-items:baseline;gap:4px;margin-bottom:3px}
+  .prow .pl span{font-size:9px;color:#4a576a}
+  .prow .pl small{font-size:6.5px;color:var(--faint)}
+  .prow .pl b{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:#3a4658;font-weight:600}
+  .prow .pl b i{font-style:normal;font-size:7px;color:var(--faint);margin-left:2px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:#e9eef5;outline:0;display:block;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--orange);
+    border:2px solid #fff;box-shadow:0 1px 3px rgba(30,37,49,.28);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--orange);border:2px solid #fff;cursor:pointer}
+  .autotune{display:flex;align-items:center;gap:7px;padding:6px 11px 5px}
+  .autotune .btn{height:24px;font-size:8.5px;padding:0 9px}
+  .autotune .ah{font-size:7px;color:var(--faint);line-height:1.4}
+  .sync{display:flex;align-items:center;gap:5px;padding:0 11px 6px;font-size:7.5px;color:var(--faint)}
+  .sync i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .sync.dirty{color:#9a5b13}
+  .sync.dirty i{background:var(--amber)}
+  .param-foot{display:flex;align-items:center;gap:6px;padding:6px 11px 8px;border-top:1px solid var(--line-soft);margin-top:2px}
+  .param-foot .hint{font-size:7px;color:var(--faint)}
+  .param-foot .btn{margin-left:auto;height:25px;font-size:8.5px}
+
+  /* 实时状态 */
+  .rt{flex:none}
+  .rt-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-soft);margin:7px 10px 0;border:1px solid var(--line-soft);border-radius:5px;overflow:hidden}
+  .rt-cell{background:#fff;padding:5px 7px}
+  .rt-cell span{display:block;font-size:7px;color:var(--faint);white-space:nowrap}
+  .rt-cell b{display:block;font-family:var(--mono);font-size:11px;font-weight:600;color:#2f3b4d;margin-top:1px;white-space:nowrap}
+  .rt-cell b i{font-style:normal;font-size:6.5px;color:var(--faint);margin-left:1px}
+  .rt-bars{padding:7px 11px 8px}
+  .rtbar{display:flex;align-items:center;gap:6px;font-size:7.5px;color:var(--muted);margin-bottom:5px}
+  .rtbar:last-child{margin-bottom:0}
+  .rtbar span{width:46px;flex:none;white-space:nowrap}
+  .rtbar .track{flex:1;height:4px;border-radius:2px;background:#eef2f7;overflow:hidden}
+  .rtbar .track i{display:block;height:100%;border-radius:2px;background:var(--green)}
+  .rtbar .track i.warn{background:var(--amber)}
+  .rtbar b{font-family:var(--mono);font-size:7.5px;color:#4a576a;font-weight:600;width:56px;text-align:right}
+
+  /* IO */
+  .io{flex:1;min-height:0}
+  .iolist{padding:4px 11px 5px}
+  .iorow{display:flex;align-items:center;gap:7px;height:21px;border-bottom:1px dashed var(--line-soft);font-size:8.5px;color:#4a576a}
+  .iorow:last-child{border-bottom:0}
+  .iorow .code{font-family:var(--mono);font-size:7.5px;color:var(--faint);width:26px;flex:none}
+  .iorow .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .led{font-size:7px;font-weight:600;border-radius:7px;padding:1px 6px;background:#f1f4f8;color:#8493a6;border:1px solid #e4eaf1;display:flex;align-items:center;gap:4px}
+  .led i{width:4px;height:4px;border-radius:50%;background:#a9b6c6}
+  .led.on{background:var(--green-soft);color:#0b6b3a;border-color:#cfecdb}
+  .led.on i{background:var(--green);box-shadow:0 0 4px rgba(22,163,74,.5)}
+  .io-foot{padding:4px 11px 6px;border-top:1px solid var(--line-soft);font-size:7px;color:var(--faint);display:flex;gap:6px;margin-top:auto}
+  .io-foot b{color:#5d6b80;font-weight:600}
+
+  .tipbar{flex:none;display:flex;align-items:center;gap:6px;background:var(--orange-soft);border:1px solid #f6d8c2;color:#94500f;border-radius:6px;padding:6px 9px;font-size:7.5px;line-height:1.45}
+  .tipbar svg{width:10px;height:10px;flex:none}
+
+  /* 状态栏 */
+  .statusbar{display:flex;align-items:center;background:#f8fafd;border-top:1px solid var(--line);font-size:8.5px;color:var(--muted);user-select:none}
+  .statusbar .seg{display:flex;align-items:center;gap:6px;height:100%;padding:0 10px;border-right:1px solid var(--line-soft);white-space:nowrap}
+  .statusbar .seg b{color:#3a4658;font-weight:600}
+  .statusbar .seg .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .statusbar .right{margin-left:auto;display:flex}
+  .statusbar .right .seg{border-right:0;border-left:1px solid var(--line-soft);font-family:var(--mono);font-size:8px}
+
+  .toast{
+    position:fixed;left:50%;bottom:42px;transform:translate(-50%,10px);background:rgba(21,30,42,.96);color:#eef3f9;
+    font-size:10px;padding:7px 12px;border-radius:6px;opacity:0;pointer-events:none;transition:.22s;z-index:60;
+    display:flex;align-items:center;gap:7px;box-shadow:0 10px 26px rgba(15,25,45,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast svg{width:11px;height:11px;color:#6ee7a8}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-servo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.8v3M12 17.2v3M3.8 12h3M17.2 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="5" cy="9" r="2" fill="currentColor"/><circle cx="12" cy="15" r="2" fill="currentColor"/><circle cx="19" cy="8" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.5M4.5 12h.5M4.5 18h.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 13h3l2.5-7 4 13 3-9 2 3h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-toggle" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="12" r="2.6" fill="currentColor"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.8-.9 1.4v.3M12 16.7v.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-5.5H9V20H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M7 6a8 8 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 4h13l3 3v13H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10.5V17M12 7v.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <header class="titlebar">
+    <div class="app-ico"><svg><use href="#i-servo"/></svg></div>
+    <b>ServoTune Studio</b><span class="ver">v3.4.1</span>
+    <div class="proj"><i></i>工程：3-axis_tuning.stproj</div>
+    <div class="wctl">
+      <button><svg><use href="#i-min"/></svg></button>
+      <button><svg><use href="#i-max"/></svg></button>
+      <button class="close"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="rail">
+      <div class="logo"><svg><use href="#i-servo"/></svg></div>
+      <button class="rnav" title="总览"><svg><use href="#i-grid"/></svg><span>总览</span></button>
+      <button class="rnav on" title="调试"><svg><use href="#i-sliders"/></svg><span>调试</span></button>
+      <button class="rnav" title="参数"><svg><use href="#i-list"/></svg><span>参数</span></button>
+      <button class="rnav" title="波形"><svg><use href="#i-wave"/></svg><span>波形</span></button>
+      <button class="rnav" title="I/O"><svg><use href="#i-toggle"/></svg><span>I/O</span></button>
+      <button class="rnav" title="报警"><svg><use href="#i-bell"/></svg><span>报警</span></button>
+      <div class="bottom">
+        <button class="rnav" title="设置"><svg><use href="#i-gear"/></svg><span>设置</span></button>
+        <button class="rnav" title="帮助"><svg><use href="#i-help"/></svg></button>
+        <div class="avatar">LC</div>
+      </div>
+    </aside>
+
+    <div class="app">
+      <div class="toolbar">
+        <div class="tb-title">
+          <div class="t"><span id="axisTitle">X 轴</span> · 伺服调试 <span class="tag" id="ctrlTag">位置模式</span></div>
+          <div class="s"><i></i>EtherCAT · OP · 同步周期 1.0 ms</div>
+        </div>
+        <div class="tb-sep"></div>
+        <div class="tb-stat">位置反馈<b id="tbPos">128.452 <i>mm</i></b></div>
+        <div class="tb-stat">跟随误差<b id="tbErr">0.008 <i>mm</i></b></div>
+        <div class="tb-right">
+          <span class="status-pill" id="topPill"><i></i><span id="topPillText">伺服使能</span></span>
+          <button class="btn" id="homeBtn"><svg><use href="#i-home"/></svg>回零</button>
+          <button class="btn danger" id="stopBtn"><svg><use href="#i-stop"/></svg>停止</button>
+          <button class="btn primary" id="enableBtn"><svg><use href="#i-power"/></svg><span id="enableLabel">断开伺服</span></button>
+          <button class="btn" id="saveBtn" title="保存工程"><svg><use href="#i-save"/></svg></button>
+        </div>
+      </div>
+
+      <main class="main">
+        <!-- 左栏 -->
+        <div class="col">
+          <section class="card">
+            <div class="card-h"><svg><use href="#i-servo"/></svg>设备与轴<span class="tail">4 轴<button class="ibtn" id="scanBtn"><svg><use href="#i-refresh"/></svg></button></span></div>
+            <div class="master"><i></i><b>EtherCAT 主站 0</b><span class="tail">OP · 4 从站</span></div>
+            <div class="axes">
+              <div class="axis on" data-axis="x"><i class="adot"></i><div class="aname">X 轴<span>绝对定位 · 0.5 mm</span></div><span class="astat">使能</span></div>
+              <div class="axis" data-axis="y"><i class="adot"></i><div class="aname">Y 轴<span>绝对定位 · 0.5 mm</span></div><span class="astat">使能</span></div>
+              <div class="axis" data-axis="z"><i class="adot"></i><div class="aname">Z 轴<span>绝对定位 · 0.1 mm</span></div><span class="astat off">未使能</span></div>
+              <div class="axis" data-axis="s"><i class="adot"></i><div class="aname">主轴<span>速度模式 · rpm</span></div><span class="astat alarm">报警</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h"><svg><use href="#i-play"/></svg>手动点动<span class="tail">Jog</span></div>
+            <div class="jog">
+              <div class="jog-row"><span>速度</span><span class="sel"><select id="jogSpeed"><option>低速 · 5 mm/s</option><option selected>中速 · 50 mm/s</option><option>高速 · 200 mm/s</option></select><svg><use href="#i-chev"/></svg></span></div>
+              <div class="jog-btns">
+                <button class="jog-btn" id="jogMinus"><svg><use href="#i-left"/></svg><b>− 点动</b></button>
+                <button class="jog-btn" id="jogPlus"><svg><use href="#i-right"/></svg><b>+ 点动</b></button>
+              </div>
+              <div class="jog-hint">步距 <b>0.100 mm</b><span style="margin-left:auto">软限位 −5.0 ~ 350.0</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h"><svg><use href="#i-gear"/></svg>驱动器信息<span class="tail">ASD-A3</span></div>
+            <div class="drv">
+              <div>型号<b>ASD-A3-0721-L</b></div>
+              <div>固件<b>v3.12.06</b></div>
+              <div>编码器<b>23 bit 增量</b></div>
+              <div>额定功率<b>750 W</b></div>
+              <div>额定转速<b>3000 rpm</b></div>
+              <div>母线电压<b class="good">538 V</b></div>
+            </div>
+          </section>
+
+          <section class="card alarms">
+            <div class="card-h"><svg><use href="#i-bell"/></svg>报警记录<span class="tail"><span style="color:#b45309">2 条未确认</span></span></div>
+            <div class="alist">
+              <div class="alarm high"><i class="sev"></i><div class="atxt"><b>AL.32 过载预警</b><span>主轴 · 负载率 92% · 13:22:04</span></div><span class="ack no">未确认</span></div>
+              <div class="alarm"><i class="sev"></i><div class="atxt"><b>AL.13 编码器电池低</b><span>Z 轴 · 电压 2.61 V · 11-24</span></div><span class="ack no">未确认</span></div>
+              <div class="alarm"><i class="sev"></i><div class="atxt"><b>参数已修改</b><span>X 轴 · 位置环增益 · 11-23</span></div><span class="ack">已确认</span></div>
+              <div class="alarm"><i class="sev"></i><div class="atxt"><b>通信抖动</b><span>主站 · 3 帧延迟 · 11-20</span></div><span class="ack">已确认</span></div>
+            </div>
+            <div class="alarm-foot"><span>共 4 条记录 · 自动确认已开启</span><span class="right" id="ackAll">全部确认</span></div>
+          </section>
+        </div>
+
+        <!-- 中栏 -->
+        <div class="col">
+          <section class="card scope">
+            <div class="card-h"><svg><use href="#i-wave"/></svg>同步示波器<span class="tail">采样 10 kHz · 触发 自动<span class="seg" style="margin-left:3px"><button class="on" id="modeCont">连续</button><button id="modeOnce">单次</button></span><button class="ibtn" id="freezeBtn" title="冻结"><svg><use href="#i-stop"/></svg></button></span></div>
+            <div class="scope-body">
+              <div class="scope-plot">
+                <svg id="scopeSvg" viewBox="0 0 1000 340" preserveAspectRatio="none">
+                  <g id="scopeGrid"></g>
+                  <path class="tr cmd" id="pCmd" d=""></path>
+                  <path class="tr pos" id="pPos" d=""></path>
+                  <path class="tr vel" id="pVel" d=""></path>
+                  <path class="tr trq" id="pTrq" d=""></path>
+                  <line id="cursorLine" x1="0" y1="12" x2="0" y2="328" stroke="#8a97a8" stroke-width="1" stroke-dasharray="3 3" opacity=".7"></line>
+                  <circle id="dotPos" r="3.2" fill="#fff" stroke="#e85d04" stroke-width="1.8"></circle>
+                  <circle id="dotVel" r="3.2" fill="#fff" stroke="#0e7490" stroke-width="1.8"></circle>
+                  <circle id="dotTrq" r="3.2" fill="#fff" stroke="#7c3aed" stroke-width="1.8"></circle>
+                </svg>
+                <div class="ylab left" style="top:15px">4 mm</div>
+                <div class="ylab left" style="top:50%;transform:translateY(-50%)">0</div>
+                <div class="ylab left" style="bottom:13px">−4 mm</div>
+                <div class="ylab right" style="top:15px">600 rpm</div>
+                <div class="ylab right" style="top:50%;transform:translateY(-50%)">0</div>
+                <div class="ylab right" style="bottom:13px">−600 rpm</div>
+                <div class="cur-card">
+                  <div class="ct">游标 T1<b id="curTime">−190 ms</b></div>
+                  <div class="cur-row"><i style="background:#e85d04"></i>位置<b id="curPos">+1.284 mm</b></div>
+                  <div class="cur-row"><i style="background:#0e7490"></i>速度<b id="curVel">+148 rpm</b></div>
+                  <div class="cur-row"><i style="background:#7c3aed"></i>转矩<b id="curTrq">18.6 %</b></div>
+                  <div class="cur-row"><i style="background:#aab6c6"></i>跟随误差<b id="curErr">0.012 mm</b></div>
+                </div>
+              </div>
+              <div class="time-axis"><span>−500 ms</span><span>−400</span><span>−300</span><span>−200</span><span>−100</span><span>0</span></div>
+              <div class="chstrip">
+                <div class="ch" data-ch="pos"><i></i><div class="ctxt"><b>CH1 位置反馈</b><span>1.0 mm/div</span></div></div>
+                <div class="ch cmd" data-ch="cmd"><i></i><div class="ctxt"><b>CH2 位置指令</b><span>1.0 mm/div</span></div></div>
+                <div class="ch vel" data-ch="vel"><i></i><div class="ctxt"><b>CH3 速度反馈</b><span>100 rpm/div</span></div></div>
+                <div class="ch tor" data-ch="trq"><i></i><div class="ctxt"><b>CH4 转矩指令</b><span>25 %/div</span></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card bode">
+            <div class="card-h"><svg><use href="#i-wave"/></svg>频率响应<span class="tail">1 Hz – 1 kHz<span class="seg" style="margin-left:3px"><button class="on" data-bode="closed">闭环</button><button data-bode="open">开环</button></span></span></div>
+            <div class="bode-body">
+              <div class="bode-plot">
+                <svg id="bodeSvg" viewBox="0 0 1000 260" preserveAspectRatio="none">
+                  <g id="bodeGrid"></g>
+                  <line class="bmark" x1="0" y1="0" x2="1000" y2="0" id="bodeZero"></line>
+                  <path class="bmag" id="bMag" d=""></path>
+                  <path class="bphase" id="bPhase" d=""></path>
+                  <circle class="bdot" id="bDot" r="3"></circle>
+                </svg>
+                <div class="blab" style="top:2%">+40 dB</div>
+                <div class="blab" style="top:27.5%">0 dB</div>
+                <div class="blab" style="bottom:33%">0°</div>
+                <div class="blab" style="bottom:1.5%">−180°</div>
+              </div>
+              <div class="bode-axis"><span>1 Hz</span><span>10</span><span>100</span><span>1 kHz</span></div>
+              <div class="bode-stats">
+                <div class="bst"><span>带宽 (−3 dB)</span><b id="bwVal">168<small>Hz</small></b></div>
+                <div class="bst"><span>相位裕度</span><b id="pmVal">52<small>°</small></b></div>
+                <div class="bst"><span>增益裕度</span><b id="gmVal">12.4<small>dB</small></b></div>
+                <div class="bst"><span>谐振峰值</span><b id="pkVal">4.2<small>dB</small></b></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右栏 -->
+        <div class="col">
+          <section class="card params">
+            <div class="card-h"><svg><use href="#i-sliders"/></svg>控制参数<span class="tail">在线调整<button class="ibtn" id="resetParam" title="恢复默认"><svg><use href="#i-refresh"/></svg></button></span></div>
+            <div class="pmode"><span>控制模式</span><div class="seg"><button class="on">位置</button><button>速度</button><button>转矩</button></div></div>
+            <div class="prows">
+              <div class="prow"><div class="pl"><span>位置环增益</span><small>P</small><b><span id="v1">45.0</span><i>Hz</i></b></div><input type="range" id="r1" min="10" max="120" step="0.5" value="45"></div>
+              <div class="prow"><div class="pl"><span>速度环增益</span><small>P</small><b><span id="v2">180</span><i>Hz</i></b></div><input type="range" id="r2" min="50" max="400" step="5" value="180"></div>
+              <div class="prow"><div class="pl"><span>速度环积分</span><small>I</small><b><span id="v3">12.5</span><i>ms</i></b></div><input type="range" id="r3" min="2" max="50" step="0.5" value="12.5"></div>
+              <div class="prow"><div class="pl"><span>转矩滤波</span><small>LPF</small><b><span id="v4">1.20</span><i>kHz</i></b></div><input type="range" id="r4" min="0.2" max="3" step="0.1" value="1.2"></div>
+              <div class="prow"><div class="pl"><span>速度前馈</span><small>FF</small><b><span id="v5">82</span><i>%</i></b></div><input type="range" id="r5" min="0" max="100" step="1" value="82"></div>
+            </div>
+            <div class="autotune">
+              <button class="btn sm" id="tuneBtn"><svg><use href="#i-play"/></svg><span id="tuneLabel">自动整定</span></button>
+              <span class="ah">基于 0.5 s 阶跃响应<br>整定后建议重新下发</span>
+            </div>
+            <div class="sync" id="syncNote"><i></i>参数已同步至驱动器 · 13:58:21</div>
+            <div class="param-foot"><span class="hint">修改后需下发才会生效</span><button class="btn primary" id="applyBtn" disabled>下发参数</button></div>
+          </section>
+
+          <section class="card rt">
+            <div class="card-h"><svg><use href="#i-wave"/></svg>实时状态<span class="tail"><span style="color:#0b6b3a">42°C</span></span></div>
+            <div class="rt-grid">
+              <div class="rt-cell"><span>位置反馈</span><b id="rtPos">128.452<i>mm</i></b></div>
+              <div class="rt-cell"><span>位置指令</span><b id="rtCmd">128.460<i>mm</i></b></div>
+              <div class="rt-cell"><span>速度反馈</span><b id="rtVel">0.00<i>rpm</i></b></div>
+              <div class="rt-cell"><span>转矩指令</span><b id="rtTrq">0.8<i>%</i></b></div>
+            </div>
+            <div class="rt-bars">
+              <div class="rtbar"><span>跟随误差</span><div class="track"><i id="errBar" style="width:8%"></i></div><b id="errVal">0.008 mm</b></div>
+              <div class="rtbar"><span>负载率</span><div class="track"><i id="loadBar" style="width:12%"></i></div><b id="loadVal">12 %</b></div>
+            </div>
+          </section>
+
+          <section class="card io">
+            <div class="card-h"><svg><use href="#i-toggle"/></svg>数字 I/O<span class="tail">8 入 / 8 出</span></div>
+            <div class="iolist">
+              <div class="iorow"><span class="code">DI 0</span><span class="nm">原点开关</span><span class="led on"><i></i>ON</span></div>
+              <div class="iorow"><span class="code">DI 1</span><span class="nm">正限位</span><span class="led"><i></i>OFF</span></div>
+              <div class="iorow"><span class="code">DI 2</span><span class="nm">负限位</span><span class="led"><i></i>OFF</span></div>
+              <div class="iorow"><span class="code">DI 3</span><span class="nm">外部急停</span><span class="led"><i></i>OFF</span></div>
+              <div class="iorow"><span class="code">DO 0</span><span class="nm">抱闸输出</span><span class="led on"><i></i>ON</span></div>
+              <div class="iorow"><span class="code">DO 1</span><span class="nm">定位完成</span><span class="led"><i></i>OFF</span></div>
+              <div class="iorow"><span class="code">DO 2</span><span class="nm">报警输出</span><span class="led"><i></i>OFF</span></div>
+              <div class="iorow"><span class="code">DI 4</span><span class="nm">编码器 Z 相</span><span class="led on"><i></i>ON</span></div>
+            </div>
+            <div class="io-foot"><span>逻辑 <b>源型</b></span><span>滤波 <b>1.0 ms</b></span><span style="margin-left:auto;cursor:pointer" id="ioCfg">配置…</span></div>
+          </section>
+
+          <div class="tipbar"><svg><use href="#i-info"/></svg>整定期间请确保机械处于空载或安全行程内，急停回路保持有效。</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <footer class="statusbar">
+    <div class="seg"><i class="dot" id="sbDot"></i><b id="sbState">EtherCAT OP</b></div>
+    <div class="seg" id="sbAxis">X 轴 · 已使能</div>
+    <div class="seg">同步周期 1.0 ms</div>
+    <div class="seg">编码器 23 bit</div>
+    <div class="seg">报警 <b id="sbAlarm">2</b></div>
+    <div class="right">
+      <div class="seg" id="sbPos">位置 128.452 mm</div>
+      <div class="seg" id="sbClock">2026-11-25 13:58:53</div>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><svg><use href="#i-check"/></svg><span id="toastText">ok</span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const pad = n => String(n).padStart(2,'0');
+
+function toast(text){
+  const t = $('#toast');
+  $('#toastText').textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+/* 时钟 */
+let clock = new Date(2026,10,25,13,58,53);
+setInterval(()=>{
+  clock = new Date(clock.getTime()+1000);
+  $('#sbClock').textContent = `${clock.getFullYear()}-${pad(clock.getMonth()+1)}-${pad(clock.getDate())} ${pad(clock.getHours())}:${pad(clock.getMinutes())}:${pad(clock.getSeconds())}`;
+}, 1000);
+
+/* 轴数据 */
+const AX = {
+  x:{name:'X 轴', pos:128.452, cmd:128.460, vel:0.00, trq:0.8, err:0.008, enabled:true, alarm:false},
+  y:{name:'Y 轴', pos:64.118, cmd:64.122, vel:0.00, trq:1.2, err:0.004, enabled:true, alarm:false},
+  z:{name:'Z 轴', pos:12.004, cmd:12.000, vel:0.00, trq:0.4, err:0.004, enabled:false, alarm:false},
+  s:{name:'主轴', pos:0.000, cmd:0.000, vel:1500.00, trq:22.4, err:0.320, enabled:true, alarm:true}
+};
+let cur = 'x';
+
+function renderAxisData(){
+  const a = AX[cur];
+  $('#axisTitle').textContent = a.name;
+  $('#tbPos').innerHTML = a.pos.toFixed(3) + ' <i>mm</i>';
+  $('#tbErr').innerHTML = a.err.toFixed(3) + ' <i>mm</i>';
+  $('#rtPos').innerHTML = a.pos.toFixed(3) + '<i>mm</i>';
+  $('#rtCmd').innerHTML = a.cmd.toFixed(3) + '<i>mm</i>';
+  $('#rtVel').innerHTML = a.vel.toFixed(2) + '<i>rpm</i>';
+  $('#rtTrq').innerHTML = a.trq.toFixed(1) + '<i>%</i>';
+  $('#errVal').textContent = a.err.toFixed(3) + ' mm';
+  $('#errBar').style.width = Math.min(100, a.err / 0.4 * 100) + '%';
+  $('#loadVal').textContent = Math.round(a.trq * 5.4) + ' %';
+  $('#loadBar').style.width = Math.min(100, a.trq * 5.4) + '%';
+  $('#sbPos').textContent = '位置 ' + a.pos.toFixed(3) + ' mm';
+  $('#sbAxis').textContent = a.name + (a.enabled ? ' · 已使能' : ' · 未使能');
+  const pill = $('#topPill');
+  pill.className = 'status-pill' + (a.alarm ? ' alarm' : a.enabled ? '' : ' off');
+  $('#topPillText').textContent = a.alarm ? '伺服报警' : a.enabled ? '伺服使能' : '伺服关闭';
+  $('#enableLabel').textContent = a.enabled ? '断开伺服' : '伺服使能';
+  $$('.axis').forEach(el=>{
+    const k = el.dataset.axis;
+    el.classList.toggle('on', k === cur);
+    const st = el.querySelector('.astat');
+    st.className = 'astat' + (AX[k].alarm ? ' alarm' : AX[k].enabled ? '' : ' off');
+    st.textContent = AX[k].alarm ? '报警' : AX[k].enabled ? '使能' : '未使能';
+  });
+}
+renderAxisData();
+
+$$('.axis').forEach(el=>{
+  el.addEventListener('click', ()=>{ cur = el.dataset.axis; renderAxisData(); });
+});
+
+/* 轴控制 */
+$('#enableBtn').addEventListener('click', ()=>{
+  const a = AX[cur];
+  a.enabled = !a.enabled;
+  if(a.enabled && !a.alarm) { a.vel = 0; }
+  if(!a.enabled){ a.vel = 0; }
+  renderAxisData();
+  toast(a.enabled ? (a.name + ' 伺服已使能') : (a.name + ' 伺服已断开'));
+});
+$('#stopBtn').addEventListener('click', ()=>{
+  const a = AX[cur]; a.enabled = false; a.vel = 0; renderAxisData();
+  toast(a.name + ' 已紧急停止');
+});
+$('#homeBtn').addEventListener('click', ()=>{
+  const a = AX[cur];
+  if(!a.enabled){ toast('请先使能伺服'); return; }
+  a.pos = 0; a.cmd = 0; a.err = 0; renderAxisData();
+  toast(a.name + ' 回零完成');
+});
+$('#saveBtn').addEventListener('click', ()=>toast('工程已保存 · 3-axis_tuning.stproj'));
+$('#scanBtn').addEventListener('click', ()=>toast('EtherCAT 扫描完成 · 4 个从站'));
+
+/* 点动 */
+function jog(dir){
+  const a = AX[cur];
+  if(!a.enabled){ toast('请先使能伺服'); return; }
+  a.pos = Math.round((a.pos + dir * 0.1) * 1000) / 1000;
+  a.cmd = a.pos;
+  a.err = 0.004;
+  renderAxisData();
+}
+$('#jogPlus').addEventListener('click', ()=>jog(1));
+$('#jogMinus').addEventListener('click', ()=>jog(-1));
+
+/* 报警确认 */
+function ackAlarm(el){
+  const ack = el.querySelector('.ack');
+  if(ack.classList.contains('no')){
+    ack.classList.remove('no'); ack.textContent = '已确认';
+    const n = $$('.alarm .ack.no').length;
+    $('#sbAlarm').textContent = n;
+    toast('报警已确认');
+  }
+}
+$$('.alarm').forEach(el=>el.addEventListener('click', ()=>ackAlarm(el)));
+$('#ackAll').addEventListener('click', ()=>{
+  $$('.alarm .ack.no').forEach(a=>{a.classList.remove('no');a.textContent='已确认';});
+  $('#sbAlarm').textContent = 0;
+  toast('全部报警已确认');
+});
+
+/* 示波器 */
+const SW=1000, SH=340, SL=6, SR=994, ST=12, SB=328;
+const plotW = SR-SL, plotH = SB-ST, cy = (ST+SB)/2;
+const pxDiv = plotH/8;
+
+(function buildScopeGrid(){
+  let g = '';
+  for(let i=0;i<=10;i++){
+    const x = SL + plotW/10*i;
+    g += `<line class="grid${i===0||i===10?' mid':''}" x1="${x}" y1="${ST}" x2="${x}" y2="${SB}"/>`;
+  }
+  for(let i=0;i<=8;i++){
+    const y = ST + plotH/8*i;
+    g += `<line class="grid${i===4?' mid':''}" x1="${SL}" y1="${y}" x2="${SR}" y2="${y}"/>`;
+  }
+  $('#scopeGrid').innerHTML = g;
+})();
+
+let phase = 0.12;
+function sig(t){
+  const cmd = 3.0 * Math.sin(2*Math.PI*t + 0.32);
+  const fb  = 2.94 * Math.sin(2*Math.PI*t + 0.24) + 0.035*Math.sin(2*Math.PI*5*t);
+  const vel = 250 * Math.sin(2*Math.PI*2*t + 0.85);
+  let trq = 15 * Math.sin(2*Math.PI*2*t + 0.35);
+  const p = t - Math.floor(t);
+  trq += 30 * Math.exp(-Math.pow((p-0.30)/0.013,2));
+  trq -= 22 * Math.exp(-Math.pow((p-0.64)/0.012,2));
+  trq += 12 * Math.exp(-Math.pow((p-0.82)/0.018,2));
+  return {cmd, fb, vel, trq};
+}
+function syPos(v){ return cy - v * pxDiv; }
+function syVel(v){ return cy - v/100 * pxDiv; }
+function syTrq(v){ return cy - v/25 * pxDiv; }
+
+function renderScope(){
+  const N = 300;
+  let dCmd='', dPos='', dVel='', dTrq='';
+  for(let k=0;k<=N;k++){
+    const t = (k/N + phase) % 1;
+    const s = sig(t);
+    const x = SL + k/N*plotW;
+    dCmd += (k?'L':'M') + x.toFixed(1) + ' ' + syPos(s.cmd).toFixed(1) + ' ';
+    dPos += (k?'L':'M') + x.toFixed(1) + ' ' + syPos(s.fb).toFixed(1) + ' ';
+    dVel += (k?'L':'M') + x.toFixed(1) + ' ' + syVel(s.vel).toFixed(1) + ' ';
+    dTrq += (k?'L':'M') + x.toFixed(1) + ' ' + syTrq(s.trq).toFixed(1) + ' ';
+  }
+  $('#pCmd').setAttribute('d', dCmd);
+  $('#pPos').setAttribute('d', dPos);
+  $('#pVel').setAttribute('d', dVel);
+  $('#pTrq').setAttribute('d', dTrq);
+
+  const ct = 0.62;
+  const c = sig((ct + phase) % 1);
+  const cx = SL + ct*plotW;
+  $('#cursorLine').setAttribute('x1', cx); $('#cursorLine').setAttribute('x2', cx);
+  $('#dotPos').setAttribute('cx', cx); $('#dotPos').setAttribute('cy', syPos(c.fb));
+  $('#dotVel').setAttribute('cx', cx); $('#dotVel').setAttribute('cy', syVel(c.vel));
+  $('#dotTrq').setAttribute('cx', cx); $('#dotTrq').setAttribute('cy', syTrq(c.trq));
+  $('#curTime').textContent = (ct*500-500).toFixed(0) + ' ms';
+  $('#curPos').textContent = (c.fb>=0?'+':'') + c.fb.toFixed(3) + ' mm';
+  $('#curVel').textContent = (c.vel>=0?'+':'') + c.vel.toFixed(0) + ' rpm';
+  $('#curTrq').textContent = (c.trq>=0?'+':'') + c.trq.toFixed(1) + ' %';
+  $('#curErr').textContent = Math.abs(c.cmd - c.fb).toFixed(3) + ' mm';
+}
+renderScope();
+let scopeRun = true;
+setInterval(()=>{
+  if(!scopeRun) return;
+  phase = (phase + 0.0009) % 1;
+  renderScope();
+}, 160);
+
+$('#freezeBtn').addEventListener('click', ()=>{
+  scopeRun = !scopeRun;
+  $('#freezeBtn').style.color = scopeRun ? '' : '#e85d04';
+  toast(scopeRun ? '示波器继续采集' : '示波器已冻结');
+});
+$('#modeOnce').addEventListener('click', ()=>{
+  $('#modeOnce').classList.add('on'); $('#modeCont').classList.remove('on');
+  toast('单次触发已布防 · 等待触发条件');
+});
+$('#modeCont').addEventListener('click', ()=>{
+  $('#modeCont').classList.add('on'); $('#modeOnce').classList.remove('on');
+});
+$$('.ch').forEach(ch=>{
+  ch.addEventListener('click', ()=>{
+    ch.classList.toggle('off');
+    const map = {pos:'#pPos', cmd:'#pCmd', vel:'#pVel', trq:'#pTrq'};
+    const el = $(map[ch.dataset.ch]);
+    el.style.display = ch.classList.contains('off') ? 'none' : '';
+  });
+});
+
+/* 伯德图 */
+const BW=1000, BH=260, BL=6, BR=994, BM_TOP=8, BM_BOT=142, BP_TOP=168, BP_BOT=252;
+function bx(f){ return BL + Math.log10(f)/3 * (BR-BL); }
+function bmagY(db){ return BM_BOT - (db + 40)/80 * (BM_BOT-BM_TOP); }
+function bphY(deg){ return BP_TOP - (deg + 180)/180 * (BP_BOT-BP_TOP); }
+
+(function buildBodeGrid(){
+  let g = '';
+  [1,10,100,1000].forEach(f=>{
+    const x = bx(f);
+    g += `<line class="bgrid" x1="${x}" y1="${BM_TOP}" x2="${x}" y2="${BP_BOT}"/>`;
+  });
+  [40,20,0,-20,-40].forEach(db=>{
+    const y = bmagY(db);
+    g += `<line class="bgrid${db===0?' mid':''}" x1="${BL}" y1="${y}" x2="${BR}" y2="${y}"/>`;
+  });
+  [0,-90,-180].forEach(deg=>{
+    const y = bphY(deg);
+    g += `<line class="bgrid${deg===-90?' mid':''}" x1="${BL}" y1="${y}" x2="${BR}" y2="${y}"/>`;
+  });
+  $('#bodeGrid').innerHTML = g;
+  $('#bodeZero').setAttribute('y1', bmagY(0));
+  $('#bodeZero').setAttribute('y2', bmagY(0));
+  $('#bodeZero').setAttribute('x1', BL);
+  $('#bodeZero').setAttribute('x2', BR);
+})();
+
+function renderBode(open){
+  const fc = open ? 95 : 150;
+  const z = open ? 0.52 : 0.30;
+  let dM='', dP='';
+  const N = 260;
+  let crossF = 0, peak = -99;
+  for(let k=0;k<=N;k++){
+    const lf = k/N*3;
+    const f = Math.pow(10, lf);
+    const r = f/fc;
+    const H = 1/Math.sqrt(Math.pow(1-r*r,2) + Math.pow(2*z*r,2));
+    let db = 20*Math.log10(H);
+    if(open){ db += 20*Math.log10(1/r) - 14; }
+    db = Math.max(-40, Math.min(40, db));
+    const ph = -Math.atan2(2*z*r, 1-r*r) * 180/Math.PI;
+    const x = bx(f);
+    dM += (k?'L':'M') + x.toFixed(1) + ' ' + bmagY(db).toFixed(1) + ' ';
+    dP += (k?'L':'M') + x.toFixed(1) + ' ' + bphY(ph).toFixed(1) + ' ';
+    if(!open){ if(db > peak) peak = db; }
+    if(open && crossF===0 && db <= 0) crossF = f;
+  }
+  $('#bMag').setAttribute('d', dM);
+  $('#bPhase').setAttribute('d', dP);
+  const mx = bx(open ? 95 : 150);
+  $('#bDot').setAttribute('cx', mx);
+  $('#bDot').setAttribute('cy', bmagY(open ? 0 : peak));
+  $('#bwVal').innerHTML = open ? '96<small>Hz</small>' : '168<small>Hz</small>';
+  $('#pmVal').innerHTML = open ? '43<small>°</small>' : '52<small>°</small>';
+  $('#gmVal').innerHTML = open ? '8.6<small>dB</small>' : '12.4<small>dB</small>';
+  $('#pkVal').innerHTML = open ? '1.8<small>dB</small>' : '4.2<small>dB</small>';
+}
+renderBode(false);
+$$('[data-bode]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    $$('[data-bode]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    renderBode(b.dataset.bode === 'open');
+  });
+});
+
+/* 参数 */
+const P = {
+  r1:{el:'#r1', out:'#v1', fmt:v=>v.toFixed(1)},
+  r2:{el:'#r2', out:'#v2', fmt:v=>v.toFixed(0)},
+  r3:{el:'#r3', out:'#v3', fmt:v=>v.toFixed(1)},
+  r4:{el:'#r4', out:'#v4', fmt:v=>v.toFixed(2)},
+  r5:{el:'#r5', out:'#v5', fmt:v=>v.toFixed(0)}
+};
+let dirty = false;
+function markDirty(){
+  if(dirty) return;
+  dirty = true;
+  const note = $('#syncNote');
+  note.classList.add('dirty');
+  note.innerHTML = '<i></i>有未下发的参数修改';
+  $('#applyBtn').disabled = false;
+}
+Object.entries(P).forEach(([k,cfg])=>{
+  const input = $(cfg.el);
+  input.addEventListener('input', ()=>{
+    $(cfg.out).textContent = cfg.fmt(parseFloat(input.value));
+    markDirty();
+  });
+});
+$('#applyBtn').addEventListener('click', ()=>{
+  dirty = false;
+  const note = $('#syncNote');
+  note.classList.remove('dirty');
+  const now = new Date(clock);
+  note.innerHTML = `<i></i>参数已同步至驱动器 · ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  $('#applyBtn').disabled = true;
+  toast('参数已下发 · 驱动器已确认');
+  $('#sbState').textContent = 'EtherCAT OP';
+});
+$('#tuneBtn').addEventListener('click', ()=>{
+  const b = $('#tuneBtn');
+  b.disabled = true;
+  $('#tuneLabel').textContent = '整定中 0%';
+  let p = 0;
+  const timer = setInterval(()=>{
+    p += 20;
+    $('#tuneLabel').textContent = '整定中 ' + p + '%';
+    if(p >= 100){
+      clearInterval(timer);
+      b.disabled = false;
+      $('#tuneLabel').textContent = '自动整定';
+      const vals = {r1:52.0, r2:215, r3:10.5, r4:1.5, r5:88};
+      Object.entries(vals).forEach(([id,v])=>{
+        $('#'+id).value = v;
+        $(P[id].out).textContent = P[id].fmt(v);
+      });
+      markDirty();
+      $('#bwVal').innerHTML = '214<small>Hz</small>';
+      $('#pmVal').innerHTML = '58<small>°</small>';
+      toast('整定完成 · 超调 4.2%，建议下发参数');
+    }
+  }, 280);
+});
+$('#resetParam').addEventListener('click', ()=>{
+  const vals = {r1:45, r2:180, r3:12.5, r4:1.2, r5:82};
+  Object.entries(vals).forEach(([id,v])=>{
+    $('#'+id).value = v;
+    $(P[id].out).textContent = P[id].fmt(v);
+  });
+  markDirty();
+  toast('参数已恢复为出厂默认值');
+});
+
+/* 其它交互 */
+$$('.pmode .seg button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    $('#ctrlTag').textContent = b.textContent + '模式';
+    toast('控制模式切换为「' + b.textContent + '」');
+  });
+});
+$('#ioCfg').addEventListener('click', ()=>toast('打开 I/O 配置面板'));
+$$('.rnav').forEach(b=>{
+  if(!b.classList.contains('on')) b.addEventListener('click', ()=>toast('布局演示：当前停留在「调试」页面'));
+});
+</script>
+</body>
+</html>

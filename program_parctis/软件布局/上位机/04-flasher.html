@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>固件烧录工具 · 上位机布局</title>
+<style>
+  :root{
+    --bg:#eef2f7; --card:#ffffff; --line:#dfe6f0; --line-soft:#edf1f7;
+    --ink:#1b2635; --muted:#67748a; --faint:#98a4b6;
+    --primary:#4f46e5; --primary-dark:#4338ca; --primary-soft:#eef0ff;
+    --teal:#0d9488; --green:#0f9d58; --green-soft:#e8f6ee;
+    --amber:#b45309; --amber-soft:#fdf3e3; --red:#d93025; --red-soft:#fdecea;
+    --navy:#0d1726; --navy-2:#111e31;
+    --mono:"JetBrains Mono","Cascadia Mono",Consolas,"Noto Sans Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:12px;color:var(--ink);background:#c9d3df;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  svg{display:block;flex:none}
+  input,select{font:inherit;color:inherit}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#c3ccd9;border:3px solid transparent;background-clip:padding-box;border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover{background:#aeb9c9;border:3px solid transparent;background-clip:padding-box}
+
+  .win{width:min(1500px,100vw);height:100vh;display:grid;grid-template-rows:36px 74px minmax(0,1fr) 27px;overflow:hidden;background:var(--bg)}
+
+  /* 标题栏 */
+  .titlebar{display:flex;align-items:center;gap:9px;padding:0 0 0 12px;background:#fbfcfe;border-bottom:1px solid var(--line);user-select:none}
+  .app-ico{width:21px;height:21px;border-radius:5px;background:linear-gradient(135deg,#6366f1,#4338ca);color:#fff;display:grid;place-items:center;box-shadow:0 1px 2px rgba(67,56,202,.3)}
+  .app-ico svg{width:13px;height:13px}
+  .titlebar b{font-size:12px;font-weight:600}
+  .titlebar .ver{font-size:10px;color:var(--faint);margin-left:-4px}
+  .titlebar .doc{margin-left:auto;font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .titlebar .doc i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .wctl{display:flex;height:100%;margin-left:8px}
+  .wctl button{width:44px;height:100%;display:grid;place-items:center;color:#77849a}
+  .wctl button:hover{background:#eef2f8;color:var(--ink)}
+  .wctl button.close:hover{background:#e5484d;color:#fff}
+  .wctl svg{width:11px;height:11px}
+
+  /* 深色头部 */
+  .hero{
+    display:flex;align-items:center;gap:20px;padding:0 20px;color:#e8eef8;
+    background:radial-gradient(ellipse at 18% 0%,#1e3352 0%,#0e1a2b 55%,#0b1523 100%);
+    border-bottom:1px solid #0a1220;position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;right:260px;top:-60px;width:260px;height:200px;
+    background:radial-gradient(circle,rgba(99,102,241,.22),transparent 65%);pointer-events:none;
+  }
+  .h-title{min-width:0}
+  .h-title .t{font-size:17px;font-weight:700;letter-spacing:.01em;display:flex;align-items:center;gap:9px}
+  .h-title .t span{font-size:9px;font-weight:600;color:#7dd3fc;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);padding:2px 6px;border-radius:9px;letter-spacing:.03em}
+  .h-title .s{font-size:10px;color:#7c8ea8;margin-top:3px;font-family:var(--mono)}
+  .h-tabs{display:flex;gap:2px;margin-left:14px}
+  .h-tabs button{height:74px;padding:0 15px;font-size:11px;color:#8fa3bd;position:relative}
+  .h-tabs button:hover{color:#dbe6f5}
+  .h-tabs button.on{color:#fff;font-weight:600}
+  .h-tabs button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:#818cf8;border-radius:2px 2px 0 0}
+  .hero .right{margin-left:auto;display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+  .hstat{text-align:right}
+  .hstat span{display:block;font-size:8.5px;color:#6d809a;letter-spacing:.05em}
+  .hstat b{font-family:var(--mono);font-size:10.5px;color:#c3d2e6;font-weight:600}
+  .hstat b.ok{color:#6ee7b7;display:flex;align-items:center;gap:5px;justify-content:flex-end}
+  .hstat b.ok i{width:5px;height:5px;border-radius:50%;background:#34d399;box-shadow:0 0 6px #34d399}
+  .hicon{width:30px;height:30px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);display:grid;place-items:center;color:#a8bbd2}
+  .hicon:hover{background:rgba(255,255,255,.1);color:#fff}
+  .hicon svg{width:14px;height:14px}
+
+  /* 主体 */
+  .main{display:grid;grid-template-columns:330px minmax(0,1fr) 344px;gap:11px;padding:11px;min-height:0;overflow:hidden}
+  .col{display:flex;flex-direction:column;gap:11px;min-height:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 2px rgba(27,38,53,.04);display:flex;flex-direction:column;min-height:0}
+  .card-h{display:flex;align-items:center;gap:7px;height:38px;flex:none;padding:0 13px;border-bottom:1px solid var(--line-soft)}
+  .card-h svg{width:12px;height:12px;color:#8c99ad}
+  .card-h b{font-size:11px;font-weight:600;letter-spacing:.01em}
+  .card-h .tail{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:9px;color:var(--faint);font-weight:400}
+  .card-h .tail .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .ibtn{width:24px;height:24px;border-radius:4px;display:grid;place-items:center;color:#8c99ad}
+  .ibtn:hover{background:#f0f4fa;color:var(--ink)}
+  .ibtn svg{width:12px;height:12px}
+
+  /* 设备 */
+  .device{padding:11px 13px}
+  .dev-card{display:flex;align-items:center;gap:10px}
+  .dev-ico{width:38px;height:38px;border-radius:8px;background:#f0f2ff;color:var(--primary);display:grid;place-items:center;flex:none;border:1px solid #e0e3ff}
+  .dev-ico svg{width:19px;height:19px}
+  .dev-card .txt b{display:block;font-size:12px;font-weight:600}
+  .dev-card .txt span{display:block;font-family:var(--mono);font-size:9px;color:var(--faint);margin-top:2px}
+  .dev-card .mode{margin-left:auto;font-size:8.5px;font-weight:600;color:#0b6b4f;background:var(--green-soft);padding:2px 7px;border-radius:9px;display:flex;align-items:center;gap:4px}
+  .dev-card .mode i{width:4px;height:4px;border-radius:50%;background:var(--green)}
+  .dev-kv{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+  .dev-kv div{font-size:9px;color:var(--faint)}
+  .dev-kv b{display:block;font-family:var(--mono);font-size:10px;color:#45536a;font-weight:600;margin-top:1px}
+  .dev-actions{display:flex;gap:6px;margin-top:10px}
+  .btn{
+    height:28px;padding:0 10px;border-radius:6px;border:1px solid #d5deea;background:#fff;font-size:10.5px;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#48566d;white-space:nowrap;
+  }
+  .btn:hover{background:#f6f9fd;border-color:#c2cddd}
+  .btn svg{width:12px;height:12px}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(79,70,229,.25)}
+  .btn.primary:hover{background:var(--primary-dark)}
+  .btn.block{flex:1}
+  .btn.sm{height:24px;font-size:9.5px;padding:0 8px}
+  .btn.sm svg{width:10px;height:10px}
+
+  /* 固件文件 */
+  .fw{padding:11px 13px}
+  .drop{
+    border:1px dashed #cfd9e8;border-radius:7px;background:#f9fbff;padding:11px 12px;display:flex;gap:10px;align-items:center;cursor:pointer;
+  }
+  .drop:hover{border-color:#a9b8ee;background:#f5f7ff}
+  .file-ico{width:36px;height:42px;border-radius:5px;background:#eef1ff;border:1px solid #dfe3ff;position:relative;display:grid;place-items:center;color:var(--primary);flex:none}
+  .file-ico svg{width:17px;height:17px}
+  .file-ico small{position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:6.5px;font-weight:800;color:#6d75c9;letter-spacing:.05em}
+  .file-info{min-width:0;flex:1}
+  .file-info b{display:block;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-info span{display:block;font-family:var(--mono);font-size:8.5px;color:var(--faint);margin-top:2px}
+  .file-info .badge{display:inline-flex;margin-top:4px;font-size:8px;color:#0b6b4f;background:var(--green-soft);border:1px solid #c9ead8;border-radius:3px;padding:1px 4px}
+  .fw-kv{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin-top:9px;font-size:9px;color:var(--faint)}
+  .fw-kv b{color:#48566d;font-family:var(--mono);font-size:9px;font-weight:600;float:right}
+  .fw-actions{display:flex;gap:6px;margin-top:10px}
+
+  /* 选项 */
+  .opts{padding:10px 13px}
+  .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .check{display:flex;align-items:center;gap:6px;font-size:10px;color:#48566d;cursor:pointer;user-select:none}
+  .check i{width:14px;height:14px;border:1px solid #c8d3e2;border-radius:3px;background:#fff;display:grid;place-items:center;color:transparent;flex:none}
+  .check.on i{background:var(--primary);border-color:var(--primary);color:#fff}
+  .check i svg{width:9px;height:9px}
+  .opt-rows{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+  .orow{display:flex;align-items:center;gap:8px;font-size:9.5px;color:var(--muted);margin-bottom:6px}
+  .orow:last-child{margin-bottom:0}
+  .orow .lab{width:52px;flex:none}
+  .sel{position:relative;display:inline-flex;align-items:center;flex:1}
+  .sel select{
+    appearance:none;width:100%;height:25px;border:1px solid #d5deea;border-radius:5px;background:#fff;color:#3c4a5e;
+    padding:0 22px 0 7px;font-size:9.5px;outline:0;cursor:pointer;
+  }
+  .sel select:focus{border-color:#9aa0f0;box-shadow:0 0 0 2px rgba(79,70,229,.1)}
+  .sel svg{position:absolute;right:6px;width:9px;height:9px;color:#93a0b2;pointer-events:none}
+  .note{margin:8px 13px 11px;font-size:8.5px;color:var(--faint);background:#f7fafc;border:1px solid #edf1f7;border-radius:5px;padding:6px 8px;line-height:1.55}
+  .note b{color:#5d6b80;font-weight:600}
+
+  /* 记录 */
+  .hist{padding:5px 0}
+  .hrow{display:flex;align-items:center;gap:8px;padding:6px 13px;font-size:9px;color:var(--muted);border-bottom:1px solid var(--line-soft)}
+  .hrow:last-child{border-bottom:0}
+  .hrow .st{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
+  .hrow.fail .st{background:var(--red)}
+  .hrow b{color:#3c4a5e;font-weight:600;font-family:var(--mono);font-size:9px}
+  .hrow .tm{margin-left:auto;font-family:var(--mono);font-size:8.5px;color:var(--faint)}
+
+  /* 进度 */
+  .progress-card{flex:none;padding:0}
+  .prog-top{display:flex;align-items:flex-start;gap:14px;padding:13px 16px 0}
+  .pct{font-family:var(--mono);font-size:34px;font-weight:650;letter-spacing:-.03em;line-height:1;color:var(--primary)}
+  .pct small{font-size:14px;font-weight:600;color:#8a93e8;margin-left:2px}
+  .prog-meta{min-width:0;padding-top:2px}
+  .prog-meta b{display:block;font-size:11.5px;font-weight:600}
+  .prog-meta span{display:block;font-size:9.5px;color:var(--faint);margin-top:3px;font-family:var(--mono)}
+  .prog-side{margin-left:auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .status-pill{font-size:9px;font-weight:600;color:#0b6b4f;background:var(--green-soft);border:1px solid #cbebd9;padding:2px 8px;border-radius:10px;display:flex;align-items:center;gap:4px}
+  .status-pill i{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+  .status-pill.pause{color:#8a5a07;background:var(--amber-soft);border-color:#f0dcb4}
+  .status-pill.pause i{background:var(--amber);animation:none}
+  .status-pill.done{color:#0b6b4f;background:var(--green-soft);border-color:#cbebd9}
+  .status-pill.done i{animation:none}
+
+  .bar-wrap{padding:12px 16px 0}
+  .bar{height:10px;border-radius:5px;background:#edf0f7;overflow:hidden;box-shadow:inset 0 1px 2px rgba(27,38,53,.05)}
+  .bar i{
+    display:block;height:100%;width:62.4%;border-radius:5px;
+    background:linear-gradient(90deg,#4f46e5,#6366f1 55%,#22d3ee);
+    transition:width .5s linear;position:relative;overflow:hidden;
+  }
+  .bar i::after{
+    content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);
+    transform:translateX(-100%);animation:sheen 1.8s infinite;
+  }
+  @keyframes sheen{to{transform:translateX(100%)}}
+  .bar-meta{display:flex;align-items:center;gap:16px;padding:7px 16px 0;font-size:9px;color:var(--faint);font-family:var(--mono)}
+  .bar-meta b{color:#48566d;font-weight:600}
+  .bar-meta .right{margin-left:auto;display:flex;gap:16px}
+
+  .steps{display:flex;align-items:flex-start;padding:14px 16px 13px;gap:0}
+  .step{flex:1;text-align:center;position:relative;min-width:0}
+  .step::before{content:"";position:absolute;left:0;top:10px;width:50%;height:2px;background:#e6ebf3}
+  .step::after{content:"";position:absolute;right:0;top:10px;width:50%;height:2px;background:#e6ebf3}
+  .step:first-child::before,.step:last-child::after{display:none}
+  .step.done::before,.step.done::after,.step.active::before{background:#c7caf7}
+  .step .dot{
+    width:21px;height:21px;border-radius:50%;background:#f2f5fa;border:1px solid #dbe3ee;color:#9aa6b8;
+    display:grid;place-items:center;margin:0 auto 5px;position:relative;z-index:1;font-size:8.5px;font-weight:700;
+    font-family:var(--mono);
+  }
+  .step .dot svg{width:10px;height:10px}
+  .step.done .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+  .step.active .dot{background:#eef0ff;border-color:#818cf8;color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .step.active .dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(99,102,241,.25);animation:ring 1.6s infinite}
+  @keyframes ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+  .step b{display:block;font-size:9px;font-weight:600;color:#5d6b80;white-space:nowrap}
+  .step.done b,.step.active b{color:#2f3b4d}
+  .step span{display:block;font-family:var(--mono);font-size:7.5px;color:var(--faint);margin-top:1px}
+
+  .prog-actions{display:flex;align-items:center;gap:7px;padding:0 16px 13px}
+  .prog-actions .right{margin-left:auto;display:flex;gap:7px}
+  .prog-actions .btn{height:30px;padding:0 13px;font-size:10px}
+  .prog-actions .btn.primary{background:var(--primary)}
+  .prog-actions .btn.danger{color:#b4261c;border-color:#f0cbc7;background:#fff8f7}
+  .prog-actions .btn.danger:hover{background:#fdf0ee}
+  .prog-actions .btn svg{width:11px;height:11px}
+
+  /* 分区表 */
+  .parts{flex:1;min-height:0}
+  .ptable{flex:1;overflow:auto;min-height:0}
+  .phead,.prow{display:grid;grid-template-columns:26px 104px minmax(0,1fr) 66px 78px 96px;gap:8px;align-items:center;padding:0 14px}
+  .phead{height:26px;background:#f8fafd;border-bottom:1px solid var(--line-soft);font-size:8px;color:var(--faint);letter-spacing:.04em;position:sticky;top:0}
+  .prow{height:38px;border-bottom:1px solid var(--line-soft);font-size:9.5px;color:#48566d}
+  .prow:hover{background:#fafcff}
+  .prow .cb{width:13px;height:13px;border:1px solid #c8d3e2;border-radius:3px;background:#fff;display:grid;place-items:center;color:transparent}
+  .prow .cb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .prow .cb svg{width:8px;height:8px}
+  .prow .pn{font-family:var(--mono);font-size:9px;font-weight:600;color:#2f3b4d}
+  .prow .img{font-family:var(--mono);font-size:8.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prow .sz{font-family:var(--mono);font-size:8.5px;color:#5d6b80;text-align:right}
+  .prow .st{display:flex;align-items:center;gap:5px;font-size:8.5px}
+  .prow .st .mini{width:52px;height:4px;border-radius:2px;background:#e9eef7;overflow:hidden}
+  .prow .st .mini i{display:block;height:100%;border-radius:2px;background:var(--primary)}
+  .prow .st.done{color:#0b6b4f}
+  .prow .st.done::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .prow .st.wait{color:#98a4b6}
+  .prow .st.wait::before{content:"";width:5px;height:5px;border-radius:50%;background:#cfd8e5}
+  .prow .st.wr{color:var(--primary);font-weight:600}
+  .ptable-foot{display:flex;align-items:center;gap:12px;padding:7px 14px;border-top:1px solid var(--line-soft);font-size:8.5px;color:var(--faint);background:#fbfcfe}
+  .ptable-foot b{color:#48566d;font-weight:600;font-family:var(--mono)}
+  .ptable-foot .right{margin-left:auto;display:flex;gap:7px}
+
+  /* 日志 */
+  .log-card{flex:1;min-height:0;background:#0e1723;border-color:#1c2a3b;box-shadow:0 1px 2px rgba(10,18,30,.2)}
+  .log-card .card-h{border-bottom-color:#1c2a3b;color:#d5e1f0}
+  .log-card .card-h svg{color:#7188a3}
+  .log-card .card-h b{color:#d5e1f0}
+  .log-card .card-h .tail{color:#5f748d}
+  .log-card .ibtn{color:#7188a3}
+  .log-card .ibtn:hover{background:#182436;color:#fff}
+  .log{flex:1;overflow:auto;min-height:0;padding:7px 0 10px;font-family:var(--mono);font-size:9px;line-height:1.85;background:#0b1320}
+  .log-line{display:flex;gap:7px;padding:0 12px;white-space:nowrap}
+  .log-line:hover{background:#111c2b}
+  .log-line .t{color:#4d627b;flex:none}
+  .log-line .l{flex:none;width:34px;font-weight:700;font-size:8px}
+  .log-line.info .l{color:#7dd3fc}
+  .log-line.ok .l{color:#4ade80}
+  .log-line.warn .l{color:#fbbf24}
+  .log-line.err .l{color:#f87171}
+  .log-line .m{color:#9fb2c9;white-space:normal;word-break:break-word;min-width:0}
+  .log-line.ok .m{color:#a7e8c3}
+  .log-line.warn .m{color:#e8cd93}
+  .log-line.err .m{color:#f3b1b1}
+  .log-line .m b{color:#dbe7f5;font-weight:600}
+  .log-line.cmd .m{color:#c7b9ff}
+  .log-empty{color:#41546b;font-size:8.5px;padding:8px 12px}
+
+  .checksum{padding:9px 13px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;font-size:9px;color:var(--faint)}
+  .checksum b{font-family:var(--mono);font-size:8.5px;color:#48566d;font-weight:600;text-align:right;white-space:nowrap}
+  .checksum .ok{color:#0b6b4f;display:inline-flex;align-items:center;gap:3px;justify-content:flex-end}
+  .checksum .ok svg{width:9px;height:9px}
+
+  /* 状态栏 */
+  .statusbar{display:flex;align-items:center;background:#f8fafd;border-top:1px solid var(--line);font-size:9px;color:var(--muted);user-select:none}
+  .statusbar .seg{display:flex;align-items:center;gap:6px;height:100%;padding:0 11px;border-right:1px solid var(--line-soft);white-space:nowrap}
+  .statusbar .seg b{color:#3c4a5e;font-weight:600}
+  .statusbar .seg .dot{width:5px;height:5px;border-radius:50%;background:var(--green)}
+  .statusbar .right{margin-left:auto;display:flex}
+  .statusbar .right .seg{border-right:0;border-left:1px solid var(--line-soft);font-family:var(--mono);font-size:8.5px}
+
+  .toast{
+    position:fixed;left:50%;bottom:44px;transform:translate(-50%,10px);background:rgba(17,29,45,.96);color:#e8eef8;
+    font-size:10.5px;padding:7px 13px;border-radius:6px;opacity:0;pointer-events:none;transition:.22s;z-index:60;
+    display:flex;align-items:center;gap:7px;box-shadow:0 10px 26px rgba(15,25,45,.25);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast svg{width:12px;height:12px;color:#6ee7a8}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-12h-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-usb" viewBox="0 0 24 24"><path d="M12 21V5M12 5l-3 3M12 5l3 3M12 10l4 3M12 13l-4 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="17" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="14" y="12" width="4" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5h6l2 2h10V19H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-.8 4.5M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-max" viewBox="0 0 16 16"><rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 20 6v6.5c0 4.4-3.4 7.5-8 8.7-4.6-1.2-8-4.3-8-8.7V6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.4M12 16.8v.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-verify" viewBox="0 0 24 24"><path d="M4 12.5 9 17l11-11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m7 9 3 3-3 3M13 15h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="win">
+  <header class="titlebar">
+    <div class="app-ico"><svg><use href="#i-flash"/></svg></div>
+    <b>FlashMaster 烧录工具</b><span class="ver">v2.6.0</span>
+    <div class="doc"><i></i>设备已连接 · USB 3.0</div>
+    <div class="wctl">
+      <button><svg><use href="#i-min"/></svg></button>
+      <button><svg><use href="#i-max"/></svg></button>
+      <button class="close"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <div class="h-title">
+      <div class="t">固件烧录<span>RK3562</span></div>
+      <div class="s">eMMC · GPT 分区表 · 镜像 v1.2.8</div>
+    </div>
+    <nav class="h-tabs">
+      <button class="on">固件烧录</button>
+      <button data-tab>分区管理</button>
+      <button data-tab>设备信息</button>
+      <button data-tab>烧录日志</button>
+    </nav>
+    <div class="right">
+      <div class="hstat"><span>连接模式</span><b>MASKROM</b></div>
+      <div class="hstat"><span>供电电压</span><b>5.12 V</b></div>
+      <div class="hstat"><span>设备状态</span><b class="ok"><i></i>就绪</b></div>
+      <button class="hicon" title="帮助"><svg><use href="#i-help"/></svg></button>
+      <button class="hicon" title="设置"><svg><use href="#i-settings"/></svg></button>
+    </div>
+  </div>
+
+  <main class="main">
+    <!-- 左栏 -->
+    <div class="col">
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-usb"/></svg>设备连接<span class="tail"><span class="dot"></span>已发现 1 台<button class="ibtn" title="重新扫描" id="scanBtn"><svg><use href="#i-refresh"/></svg></button></span></div>
+        <div class="device">
+          <div class="dev-card">
+            <div class="dev-ico"><svg><use href="#i-chip"/></svg></div>
+            <div class="txt"><b>RK3562 开发板</b><span>SN RK3562A0B1C2</span></div>
+            <span class="mode"><i></i>MASKROM</span>
+          </div>
+          <div class="dev-kv">
+            <div>连接方式<b>USB 3.0 · 5 Gbps</b></div>
+            <div>当前模式<b>MASKROM</b></div>
+            <div>Loader 版本<b>v1.03 (rk3562)</b></div>
+            <div>存储介质<b>eMMC 5.1 · 32 GB</b></div>
+          </div>
+          <div class="dev-actions">
+            <button class="btn sm block" id="reconnBtn"><svg><use href="#i-refresh"/></svg>重新连接</button>
+            <button class="btn sm block" id="rebootBtn"><svg><use href="#i-flash"/></svg>重启到 MASKROM</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-file"/></svg>固件文件<span class="tail">1.24 GB</span></div>
+        <div class="fw">
+          <div class="drop" id="drop">
+            <div class="file-ico"><svg><use href="#i-file"/></svg><small>IMG</small></div>
+            <div class="file-info">
+              <b>RK3562_Ubuntu_20261120.img</b>
+              <span>D:\firmware\release\v1.2.8</span>
+              <span class="badge">签名已验证 · SHA-256</span>
+            </div>
+          </div>
+          <div class="fw-kv">
+            <span>固件版本 <b>v1.2.8</b></span>
+            <span>构建日期 <b>2026-11-20</b></span>
+            <span>压缩格式 <b>Raw IMG</b></span>
+            <span>目标芯片 <b>RK3562</b></span>
+          </div>
+          <div class="fw-actions">
+            <button class="btn sm block" id="browseBtn"><svg><use href="#i-folder"/></svg>浏览文件</button>
+            <button class="btn sm block" id="verifyBtn"><svg><use href="#i-verify"/></svg>校验镜像</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-settings"/></svg>烧录选项<span class="tail">高级</span></div>
+        <div class="opts">
+          <div class="opt-grid">
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>擦除 Flash</label>
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>校验镜像</label>
+            <label class="check on" data-check><i><svg><use href="#i-check"/></svg></i>烧录后重启</label>
+            <label class="check" data-check><i><svg><use href="#i-check"/></svg></i>保留用户数据</label>
+          </div>
+          <div class="opt-rows">
+            <div class="orow"><span class="lab">存储介质</span><span class="sel"><select><option>eMMC (32 GB)</option><option>SPI NAND</option><option>SD 卡</option></select><svg><use href="#i-chev"/></svg></span></div>
+            <div class="orow"><span class="lab">分区表</span><span class="sel"><select><option>GPT (34 分区)</option><option>MBR</option><option>parameter.txt</option></select><svg><use href="#i-chev"/></svg></span></div>
+            <div class="orow"><span class="lab">烧录槽位</span><span class="sel"><select><option>A 槽 (slot_a)</option><option>B 槽 (slot_b)</option></select><svg><use href="#i-chev"/></svg></span></div>
+          </div>
+        </div>
+        <div class="note"><b>提示：</b>擦除 Flash 将清除所有分区数据，userdata 分区不会被写入，设备首次启动会自动扩容。</div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-clock"/></svg>最近烧录<span class="tail">共 12 次</span></div>
+        <div class="hist">
+          <div class="hrow"><i class="st"></i><b>v1.2.8</b>成功<span class="tm">11-24 18:22</span></div>
+          <div class="hrow"><i class="st"></i><b>v1.2.8</b>成功<span class="tm">11-24 16:05</span></div>
+          <div class="hrow fail"><i class="st"></i><b>v1.2.7</b>校验失败<span class="tm">11-23 11:40</span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 中栏 -->
+    <div class="col">
+      <section class="card progress-card">
+        <div class="card-h"><svg><use href="#i-flash"/></svg>烧录进度<span class="tail"><svg style="width:11px;height:11px"><use href="#i-shield"/></svg>安全启动已启用</span></div>
+        <div class="prog-top">
+          <div class="pct" id="pct">62.4<small>%</small></div>
+          <div class="prog-meta">
+            <b id="progTitle">正在写入 system 分区</b>
+            <span id="progSub">system.img · 684 MB / 1.10 GB</span>
+          </div>
+          <div class="prog-side">
+            <span class="status-pill" id="statusPill"><i></i><span id="statusText">烧录中</span></span>
+            <span style="font-family:var(--mono);font-size:8.5px;color:var(--faint)" id="progStep">步骤 4 / 6</span>
+          </div>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar"><i id="barFill"></i></div>
+          <div class="bar-meta">
+            <span>速度 <b id="speed">18.4 MB/s</b></span>
+            <span>已写入 <b id="written">684 MB</b></span>
+            <span class="right"><span>已用 <b id="elapsed">00:01:12</b></span><span>剩余 <b id="eta">00:00:42</b></span></span>
+          </div>
+        </div>
+        <div class="steps" id="steps">
+          <div class="step done"><div class="dot"><svg><use href="#i-check"/></svg></div><b>连接设备</b><span>00:03</span></div>
+          <div class="step done"><div class="dot"><svg><use href="#i-check"/></svg></div><b>加载引导</b><span>00:05</span></div>
+          <div class="step done"><div class="dot"><svg><use href="#i-check"/></svg></div><b>擦除 Flash</b><span>00:09</span></div>
+          <div class="step active"><div class="dot">4</div><b>写入镜像</b><span id="step4">01:12</span></div>
+          <div class="step"><div class="dot">5</div><b>校验镜像</b><span>—</span></div>
+          <div class="step"><div class="dot">6</div><b>重启设备</b><span>—</span></div>
+        </div>
+        <div class="prog-actions">
+          <button class="btn" id="pauseBtn"><svg><use href="#i-pause"/></svg><span id="pauseLabel">暂停烧录</span></button>
+          <button class="btn danger" id="cancelBtn"><svg><use href="#i-stop"/></svg>取消</button>
+          <div class="right">
+            <button class="btn sm" id="saveLogBtn"><svg><use href="#i-down"/></svg>导出日志</button>
+            <button class="btn primary" id="startBtn" style="display:none"><svg><use href="#i-play"/></svg>重新烧录</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card parts">
+        <div class="card-h"><svg><use href="#i-chip"/></svg>镜像与分区<span class="tail">已选 9 / 10 项 · 总大小 1.24 GB</span></div>
+        <div class="ptable">
+          <div class="phead"><span></span><span>分区</span><span>镜像文件</span><span style="text-align:right">大小</span><span>进度</span><span>状态</span></div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">loader</span><span class="img">rk3562_loader_v1.03.bin</span><span class="sz">418 KB</span>
+            <span class="st"><span class="mini"><i style="width:100%"></i></span></span><span class="st done">已完成</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">uboot</span><span class="img">uboot.img</span><span class="sz">4.0 MB</span>
+            <span class="st"><span class="mini"><i style="width:100%"></i></span></span><span class="st done">已完成</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">boot</span><span class="img">boot.img</span><span class="sz">32 MB</span>
+            <span class="st"><span class="mini"><i style="width:100%"></i></span></span><span class="st done">已完成</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">misc</span><span class="img">misc.img</span><span class="sz">4.0 MB</span>
+            <span class="st"><span class="mini"><i style="width:100%"></i></span></span><span class="st done">已完成</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">dtbo</span><span class="img">dtbo.img</span><span class="sz">8.0 MB</span>
+            <span class="st"><span class="mini"><i style="width:100%"></i></span></span><span class="st done">已完成</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">system</span><span class="img">system.img</span><span class="sz">1.10 GB</span>
+            <span class="st"><span class="mini"><i id="sysBar" style="width:62%"></i></span></span><span class="st wr" id="sysState">写入中</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">vendor</span><span class="img">vendor.img</span><span class="sz">96 MB</span>
+            <span class="st"><span class="mini"><i style="width:0%"></i></span></span><span class="st wait">等待</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">userdata</span><span class="img">userdata.img</span><span class="sz">128 MB</span>
+            <span class="st"><span class="mini"><i style="width:0%"></i></span></span><span class="st wait">等待</span>
+          </div>
+          <div class="prow">
+            <span class="cb on"><svg><use href="#i-check"/></svg></span><span class="pn">recovery</span><span class="img">recovery.img</span><span class="sz">64 MB</span>
+            <span class="st"><span class="mini"><i style="width:0%"></i></span></span><span class="st wait">等待</span>
+          </div>
+          <div class="prow">
+            <span class="cb"><span></span></span><span class="pn">oem</span><span class="img">—</span><span class="sz">16 MB</span>
+            <span class="st"><span class="mini"><i style="width:0%"></i></span></span><span class="st wait">未选择</span>
+          </div>
+        </div>
+        <div class="ptable-foot">
+          <span>镜像校验方式 <b>SHA-256</b></span><span>写入模式 <b>稀疏 (sparse)</b></span>
+          <span class="right"><button class="btn sm" id="selectAll"><svg><use href="#i-check"/></svg>全选</button><button class="btn sm"><svg><use href="#i-settings"/></svg>分区设置</button></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- 右栏 -->
+    <div class="col">
+      <section class="card log-card">
+        <div class="card-h"><svg><use href="#i-terminal"/></svg>实时日志<span class="tail">自动滚动<button class="ibtn" title="清空" id="clearLog"><svg><use href="#i-trash"/></svg></button><button class="ibtn" title="保存" id="saveLog2"><svg><use href="#i-down"/></svg></button></span></div>
+        <div class="log" id="log"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><svg><use href="#i-shield"/></svg>校验信息<span class="tail"><span class="ok" style="color:#0b6b4f;display:flex;align-items:center;gap:3px"><svg style="width:9px;height:9px"><use href="#i-check"/></svg>签名有效</span></span></div>
+        <div class="checksum">
+          <span>MD5</span><b>9a3f2c71e84b6d0c5f7a1b2e3d4c5f60</b>
+          <span>SHA-256</span><b>7f2a9c...e0b4d618</b>
+          <span>镜像大小</span><b>1.24 GB (1,332,445,184 B)</b>
+          <span>数字签名</span><b class="ok"><svg><use href="#i-check"/></svg>RSA-2048 · Verified</b>
+          <span>构建时间</span><b>2026-11-20 14:08:32</b>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <div class="seg"><i class="dot" id="sbDot"></i><b id="sbState">烧录中</b></div>
+    <div class="seg">设备 RK3562 · MASKROM</div>
+    <div class="seg">目标 eMMC · slot_a</div>
+    <div class="seg">镜像 v1.2.8 · 已校验</div>
+    <div class="right">
+      <div class="seg" id="sbSpeed">18.4 MB/s</div>
+      <div class="seg" id="sbClock">2026-11-25 13:58:53</div>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"><svg><use href="#i-check"/></svg><span id="toastText">ok</span></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const pad = n => String(n).padStart(2,'0');
+
+let progress = 62.4;
+let running = true;
+let done = false;
+let elapsed = 72;   // 秒
+let busy = true;
+
+function fmt(sec){
+  sec = Math.max(0, Math.round(sec));
+  return `${pad(Math.floor(sec/3600))}:${pad(Math.floor(sec/60)%60)}:${pad(sec%60)}`;
+}
+function toast(text){
+  const t = $('#toast');
+  $('#toastText').textContent = text;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 1700);
+}
+
+/* 时钟 */
+let clock = new Date(2026,10,25,13,58,53);
+setInterval(()=>{
+  clock = new Date(clock.getTime()+1000);
+  $('#sbClock').textContent = `${clock.getFullYear()}-${pad(clock.getMonth()+1)}-${pad(clock.getDate())} ${pad(clock.getHours())}:${pad(clock.getMinutes())}:${pad(clock.getSeconds())}`;
+  if(busy){ elapsed++; updateProgress(progress, true); logTick++; }
+  if(busy && running && logTick%4===0){
+    const sp = $('#speed').textContent;
+    if(progress < 92) addLog('info', `写入 system 分区 ${Math.round(progress)}% · ${sp}`);
+    else if(progress < 100) addLog('info', `SHA-256 校验中 ${Math.round(progress)}%`);
+  }
+}, 1000);
+let logTick = 0;
+
+/* 日志 */
+const logEl = $('#log');
+const logLines = [
+  ['13:58:01.204','info','FlashMaster 2.6.0 启动 · D:\\firmware'],
+  ['13:58:01.512','info','发现 1 个设备 · RK3562 (MASKROM)'],
+  ['13:58:02.030','ok','USB 3.0 已枚举 · SN RK3562A0B1C2'],
+  ['13:58:02.318','info','加载引导 rk3562_loader_v1.03.bin'],
+  ['13:58:03.104','ok','引导加载成功 · DDR 1056 MHz'],
+  ['13:58:03.560','info','解析分区表 GPT · 共 34 项'],
+  ['13:58:04.018','info','擦除 eMMC 0x00000000 – 0x4A000000'],
+  ['13:58:12.771','ok','擦除完成 · 用时 8.7 s'],
+  ['13:58:13.045','cmd','> write system.img 0x8000 (1.10 GB)'],
+  ['13:58:31.662','info','写入进度 40% · 18.2 MB/s'],
+  ['13:58:49.201','info','写入进度 62% · 18.4 MB/s'],
+  ['13:58:52.113','warn','CRC 校验重传 1 次 · 已恢复']
+];
+function logTime(){
+  return `${pad(clock.getHours())}:${pad(clock.getMinutes())}:${pad(clock.getSeconds())}.${String((Date.now()%900)+100).padStart(3,'0').slice(0,3)}`;
+}
+function addLog(level, msg, ts){
+  const row = document.createElement('div');
+  row.className = 'log-line ' + level;
+  const label = {info:'INFO', ok:'OK', warn:'WARN', err:'ERR', cmd:'CMD'}[level] || 'INFO';
+  row.innerHTML = `<span class="t">[${ts || logTime()}]</span><span class="l">${label}</span><span class="m">${msg}</span>`;
+  logEl.appendChild(row);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+logLines.forEach(l=>addLog(l[1], l[2], l[0]));
+
+/* 进度 */
+function updateProgress(p, silent){
+  progress = Math.max(0, Math.min(100, p));
+  $('#pct').innerHTML = progress.toFixed(1) + '<small>%</small>';
+  $('#barFill').style.width = progress + '%';
+  const systemShare = Math.min(100, Math.max(0, (progress - 10) / 80 * 100));
+  if($('#sysBar')) $('#sysBar').style.width = Math.min(100, systemShare) + '%';
+  const speed = 18.2 + Math.sin(progress/7) * 0.9;
+  $('#speed').textContent = speed.toFixed(1) + ' MB/s';
+  $('#sbSpeed').textContent = speed.toFixed(1) + ' MB/s';
+  $('#written').textContent = Math.round(progress / 100 * 1100) + ' MB';
+  $('#elapsed').textContent = fmt(elapsed);
+  const remain = Math.max(0, Math.round((100 - progress) * 2.4));
+  $('#eta').textContent = fmt(remain);
+
+  if(progress < 92){
+    $('#progTitle').textContent = '正在写入 system 分区';
+    $('#progSub').textContent = `system.img · ${Math.round(progress / 100 * 1100)} MB / 1.10 GB`;
+    $('#progStep').textContent = '步骤 4 / 6';
+  } else if(progress < 98){
+    $('#progTitle').textContent = '正在校验镜像';
+    $('#progSub').textContent = 'SHA-256 逐块校验 system / vendor / boot';
+    $('#progStep').textContent = '步骤 5 / 6';
+    $('#sysState').textContent = '已完成';
+    if($('#sysBar')) $('#sysBar').style.width = '100%';
+  } else if(progress < 100){
+    $('#progTitle').textContent = '正在重启设备';
+    $('#progSub').textContent = '等待设备重新枚举 · 首次启动约 60 s';
+    $('#progStep').textContent = '步骤 6 / 6';
+  }
+  // steps state
+  const steps = $$('#steps .step');
+  const activeIndex = progress < 92 ? 3 : progress < 98 ? 4 : 5;
+  steps.forEach((s, i)=>{
+    s.classList.toggle('done', i < activeIndex);
+    s.classList.toggle('active', i === activeIndex && progress < 100);
+  });
+  if(!silent){ /* noop */ }
+}
+
+function finish(){
+  done = true; busy = false;
+  $('#pct').innerHTML = '100<small>%</small>';
+  $('#barFill').style.width = '100%';
+  $('#progTitle').textContent = '烧录完成 · 设备已重启';
+  $('#progSub').textContent = 'system / vendor / boot 校验通过 · 总用时 02:18';
+  $('#progStep').textContent = '步骤 6 / 6';
+  const pill = $('#statusPill');
+  pill.className = 'status-pill done';
+  $('#statusText').textContent = '烧录成功';
+  const steps = $$('#steps .step');
+  steps.forEach(s=>{ s.classList.add('done'); s.classList.remove('active'); });
+  $('#pauseBtn').style.display = 'none';
+  $('#cancelBtn').style.display = 'none';
+  $('#startBtn').style.display = '';
+  $('#speed').textContent = '—';
+  $('#eta').textContent = '00:00:00';
+  $('#sbState').textContent = '烧录成功';
+  addLog('ok','<b>烧录成功</b> · 设备已重启，耗时 02:18');
+  addLog('info','全部镜像校验通过 (SHA-256)');
+  toast('固件烧录成功 · 设备已重启');
+}
+
+function tick(){
+  if(!running || done) return;
+  progress += 0.35 + Math.random()*0.25;
+  if(progress >= 100){ progress = 100; updateProgress(progress); finish(); return; }
+  updateProgress(progress, true);
+  if(progress > 62 && progress < 63 && busy){
+    addLog('info','写入 system 分区 62% · 18.4 MB/s');
+  }
+}
+setInterval(tick, 700);
+updateProgress(progress);
+
+/* 暂停/继续 */
+$('#pauseBtn').addEventListener('click', ()=>{
+  if(done) return;
+  running = !running;
+  $('#pauseLabel').textContent = running ? '暂停烧录' : '继续烧录';
+  $('#pauseBtn').querySelector('use').setAttribute('href', running ? '#i-pause' : '#i-play');
+  const pill = $('#statusPill');
+  pill.className = 'status-pill' + (running ? '' : ' pause');
+  $('#statusText').textContent = running ? '烧录中' : '已暂停';
+  $('#sbState').textContent = running ? '烧录中' : '已暂停';
+  addLog(running ? 'info' : 'warn', running ? '恢复烧录' : '烧录已暂停');
+  toast(running ? '继续烧录' : '烧录已暂停');
+});
+
+/* 取消 / 重新开始 */
+$('#cancelBtn').addEventListener('click', ()=>{
+  running = false; done = false; busy = false;
+  progress = 0; elapsed = 0;
+  $('#pauseBtn').style.display = '';
+  $('#cancelBtn').style.display = '';
+  $('#startBtn').style.display = 'none';
+  $('#pauseLabel').textContent = '暂停烧录';
+  const pill = $('#statusPill'); pill.className = 'status-pill pause';
+  $('#statusText').textContent = '已取消';
+  $('#progTitle').textContent = '烧录已取消';
+  $('#progSub').textContent = '分区未完成写入，建议重新执行完整烧录';
+  $('#pct').innerHTML = '0.0<small>%</small>';
+  $('#barFill').style.width = '0%';
+  $$('#steps .step').forEach(s=>s.classList.remove('done','active'));
+  $('#sysState').textContent = '等待';
+  $('#sbState').textContent = '已取消';
+  addLog('err','烧录被用户取消');
+  toast('已取消烧录');
+});
+$('#startBtn').addEventListener('click', ()=>{
+  progress = 0; elapsed = 0; running = true; done = false; busy = true;
+  $('#startBtn').style.display = 'none';
+  $('#pauseBtn').style.display = '';
+  $('#cancelBtn').style.display = '';
+  $('#statusPill').className = 'status-pill';
+  $('#statusText').textContent = '烧录中';
+  $('#sbState').textContent = '烧录中';
+  addLog('info','开始重新烧录 · v1.2.8');
+  toast('重新开始烧录');
+});
+
+/* 交互 */
+$('#saveLogBtn').addEventListener('click', ()=>toast('日志已导出 flash_2026-11-25.log'));
+$('#saveLog2').addEventListener('click', ()=>toast('日志已导出 flash_2026-11-25.log'));
+$('#clearLog').addEventListener('click', ()=>{ logEl.innerHTML=''; addLog('info','日志已清空'); });
+$('#scanBtn').addEventListener('click', ()=>{ addLog('info','重新扫描 USB 总线 · 发现 1 个设备'); toast('已重新扫描 · 发现 1 台 RK3562'); });
+$('#reconnBtn').addEventListener('click', ()=>toast('设备重新连接成功 · MASKROM'));
+$('#rebootBtn').addEventListener('click', ()=>toast('已发送重启到 MASKROM 指令'));
+$('#browseBtn').addEventListener('click', ()=>toast('打开文件选择器：*.img'));
+$('#drop').addEventListener('click', ()=>toast('打开文件选择器：*.img'));
+$('#verifyBtn').addEventListener('click', ()=>toast('SHA-256 校验通过 · 签名有效'));
+$('#selectAll').addEventListener('click', ()=>{
+  $$('.prow .cb').forEach(cb=>{
+    if(cb.closest('.prow').querySelector('.st.wait') && cb.closest('.prow').querySelector('.st').textContent.includes('未选择')){
+      cb.classList.add('on');
+    }
+  });
+  toast('已选择全部可烧录分区');
+});
+
+/* 复选框 + 页签 */
+$$('[data-check]').forEach(el=>{
+  el.addEventListener('click', e=>{ e.preventDefault(); el.classList.toggle('on'); });
+});
+$$('[data-tab]').forEach(b=>{
+  b.addEventListener('click', ()=>toast('布局演示：仅「固件烧录」页包含完整内容'));
+});
+</script>
+</body>
+</html>
